@@ -182,7 +182,7 @@ const checks = await page.evaluate(() => {
     T('es', 'Tú eres Luis.', ['Eres Luis.'], true),
     T('zh', 'ma3', ['妈'], true, { pins: ['mā'] }, true),
     T('zh', 'wo3 shi4 xue5sheng2', ['我是学生'], true, zhItem, true),
-    ...[['ma1', '妈', ['mā']], ['wo3 shi4 xue2sheng5', '我是学生', zhItem.pins],
+    ...[['ba', '吧', ['ba']], ['ma1', '妈', ['mā']], ['wo3 shi4 xue2sheng5', '我是学生', zhItem.pins],
         ['zhong1guo2', '中国', ['zhōngguó']]].map(([text, answer, pins]) => {
       const r = checkTarget(COURSES.zh, text, [answer], { pins });
       return { text, ok: r.ok && !r.note, r };

@@ -911,7 +911,8 @@ function checkTarget(c, text, answers, item, strict) {
     };
     const toned = /[0-9\u0304\u0301\u030c\u0300]/.test(text.normalize('NFD'));
     if (toned && tones(text) !== tones(want)) return { ok: true, note: 'Check the tones:', fix: want };
-    return toned ? { ok: true } : { ok: true, note: 'Correct. With tones it is', fix: want };
+    // a neutral tone has no mark to add: ba, ma
+    return toned || tones(want) === '{}' ? { ok: true } : { ok: true, note: 'Correct. With tones it is', fix: want };
   }
   const t = looseT(c, text), A = answers.map(a => looseT(c, a));
   if (A.includes(t)) return { ok: true };
