@@ -9,7 +9,8 @@ OpenLingo is a free language-learning web app: Serbian (Cyrillic), Russian, Mand
 | Path | What it is |
 |---|---|
 | `index.html` | Loads every script in order. New course files must be added here **and** to `sw.js`. |
-| `js/app.js` | The whole app: path, lessons, exercises, practice modes, reading, listening, settings. |
+| `js/check.js` | Answer checking: transliteration, English answers and target-language answers. No page state; loaded before `app.js`. |
+| `js/app.js` | The rest of the app: path, lessons, exercises, practice modes, reading, listening, settings. |
 | `js/grammar*.js` | Grammar tab topics and drills, by level. |
 | `js/courses/<lang>.js` | Course header, A1 units 1–5 and the gloss table. |
 | `js/courses/<lang>-ext.js`, `-a2`, `-b1`, `-b2`, `-c1`, `-c2` | Units 6–10, 11–20, 21–30, 31–40, 41–50, 51–60. |
@@ -33,7 +34,7 @@ OpenLingo is a free language-learning web app: Serbian (Cyrillic), Russian, Mand
 
 ```sh
 npm test                  # always; fast, no browser: tests/validate.mjs, then tests/unit.mjs
-node tests/modes.mjs      # after app.js, practice, reading, grammar or pack changes
+node tests/modes.mjs      # after app.js, check.js, practice, reading, grammar or pack changes
 node tests/e2e.mjs        # after unit changes; slow
 COURSE=es UNITS=1-20 node tests/e2e.mjs   # one part; run several at once to save time
 ```
