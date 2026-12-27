@@ -17,6 +17,7 @@ OpenLingo is a free language-learning web app: Serbian (Cyrillic), Russian, Mand
 | `js/courses/<lang>-read*.js` | Reading texts. |
 | `sw.js` | Offline cache. Bump `V` when you change cached files' meaning; list every new file in `FILES`. |
 | `tests/validate.mjs` | Data checker. Must report **0 errors, 0 warnings**. |
+| `tests/unit.mjs` | Answer checking and progress sanitizing, run on the real app code in Node. Fast; no browser. |
 | `tests/e2e.mjs` | Plays every lesson, checkpoint and story of every course in a browser. Slow (several minutes). |
 | `tests/modes.mjs` | Practice, reading, listening, packs and grammar in a browser. |
 
@@ -31,7 +32,7 @@ OpenLingo is a free language-learning web app: Serbian (Cyrillic), Russian, Mand
 ## Tests
 
 ```sh
-node tests/validate.mjs   # always; fast
+npm test                  # always; fast, no browser: tests/validate.mjs, then tests/unit.mjs
 node tests/modes.mjs      # after app.js, practice, reading, grammar or pack changes
 node tests/e2e.mjs        # after unit changes; slow
 COURSE=es UNITS=1-20 node tests/e2e.mjs   # one part; run several at once to save time
@@ -51,7 +52,7 @@ COURSE=es UNITS=1-20 node tests/e2e.mjs   # one part; run several at once to sav
 
 - **No build step, no dependencies at runtime.** Plain HTML, CSS and JavaScript loaded with `<script>` tags. Don't add a framework, bundler, CDN, analytics or any request to another site. The page must work opened as a file or from any static host.
 - **Privacy:** nothing leaves the browser. State lives in `localStorage` only.
-- **Run the tests before you finish** (commands above). Browser tests need Playwright (`npm i -D playwright && npx playwright install chromium`), or set `CHROME_PATH` to a Chromium you have.
+- **Run the tests before you finish** (commands above). Browser tests need Playwright (`npm i -D playwright && npx playwright install chromium`), or set `CHROME_PATH` to a Chromium you have. If you can't run a browser, run `npm test`, add answer-checking cases to `tests/unit.mjs`, and say in the pull request that the browser suite was left to CI (it runs on every pull request).
 - **Be honest about what was checked.** This project is AI-written and says so in the README. If you add content you could not verify, say so in the commit message; don't remove the README warning.
 - **Writing style for user-facing text:** plain, short sentences; sentence case; no marketing words.
 - **Licence:** MIT. Forks are welcome; keep the `LICENSE` file.

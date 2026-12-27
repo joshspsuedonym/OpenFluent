@@ -8,7 +8,7 @@ Small pull requests are welcome, and so are issues that just quote the line and 
 No build step. Open `index.html` in a browser.
 
 ```sh
-npm test                 # check the course data (Node 18+, no install needed)
+npm test                 # check the course data and answer grading (Node 18+, no install needed)
 npm install              # only needed for the browser test
 npx playwright install chromium
 npm run e2e              # play every lesson, story and checkpoint in a real browser
@@ -43,6 +43,7 @@ Run `npm test` before every pull request. It must report `0 errors`; please fix 
 | `js/app.js` | The app: exercises, grading, spaced repetition, views |
 | `css/style.css`, `css/fonts.css` | Styles and the bundled Rubik font |
 | `tests/validate.mjs` | Data checks |
+| `tests/unit.mjs` | Answer checking and progress sanitizing, in Node |
 | `tests/e2e.mjs` | Browser playthrough |
 
 ## Course data formats
