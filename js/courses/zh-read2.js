@@ -1,4 +1,4 @@
-// OpenLingo: more Chinese reading texts (A1–B2), appended after zh-read.js. Lines are [hanzi, pinyin, English].
+// OpenFluent: more Chinese reading texts (A1–B2), appended after zh-read.js. Lines are [hanzi, pinyin, English].
 // Never reorder: progress refers to reading texts by position.
 (() => {
 const C = window.OL_COURSES.zh;

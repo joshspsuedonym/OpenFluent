@@ -1,4 +1,4 @@
-// OpenLingo: Spanish course (Latin American Spanish, CEFR A1 to C2). This file holds units 1–10 (A1).
+// OpenFluent: Spanish course (Latin American Spanish, CEFR A1 to C2). This file holds units 1–10 (A1).
 // Word:     [target, english, ...accepted alternatives]
 // Sentence: [target, english, ...accepted English alternatives, '=alternative Spanish word order']
 // Story:    { title, lines: [[speaker, Spanish, English]], q: [[question, [right answer, wrong, wrong]]] }

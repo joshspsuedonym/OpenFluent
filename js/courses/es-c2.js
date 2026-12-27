@@ -1,4 +1,4 @@
-// OpenLingo: Spanish course, part 6 (CEFR C2). Adds units 51–60, each with three lessons, tips and a story.
+// OpenFluent: Spanish course, part 6 (CEFR C2). Adds units 51–60, each with three lessons, tips and a story.
 // Same formats as es.js. Never reorder these units: progress refers to them by position.
 (() => {
 const C = window.OL_COURSES.es;

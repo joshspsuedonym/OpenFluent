@@ -1,4 +1,4 @@
-// OpenLingo grammar: reference topics, gap-fill drills and verb tables for each course.
+// OpenFluent grammar: reference topics, gap-fill drills and verb tables for each course.
 // Topic: { id, t: title, lv: CEFR level, body: HTML (tags without attributes only), d: drills }
 // Drill (sr, ru, fr): [sentence with ___, [right answer, wrong, wrong], English meaning]
 // Drill (zh): [sentence with ___, [right, wrong, wrong], English, pinyin with ___, [pinyin of each option]]

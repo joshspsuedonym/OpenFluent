@@ -1,4 +1,4 @@
-// OpenLingo: more Russian reading texts (A1–B2), appended after ru-read.js.
+// OpenFluent: more Russian reading texts (A1–B2), appended after ru-read.js.
 // Never reorder: progress refers to reading texts by position.
 (() => {
 const C = window.OL_COURSES.ru;

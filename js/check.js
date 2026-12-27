@@ -1,4 +1,4 @@
-// OpenLingo answer checking: transliteration, English answers and target-language answers.
+// OpenFluent answer checking: transliteration, English answers and target-language answers.
 // Plain script, no build step. Loaded before js/app.js, which reads it from window.OL_CHECK.
 // It depends on no page state, so tests/unit.mjs can check it without a browser.
 {

@@ -1,4 +1,4 @@
-// OpenLingo review scheduling: when a word or sentence comes back. Plain script, no build step.
+// OpenFluent review scheduling: when a word or sentence comes back. Plain script, no build step.
 // Loaded before js/app.js, which reads it from window.OL_REVIEW. No page state, so tests/unit.mjs checks it in Node.
 //
 // Each item keeps a record { b, due, n, w, e, i }: b is its box (0 new, 1–6), due when it next comes back (ms),

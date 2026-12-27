@@ -1,4 +1,4 @@
-// OpenLingo: Chinese course, part 2. Adds a third lesson to units 1–6, units 7–10, a story for every unit and more hints.
+// OpenFluent: Chinese course, part 2. Adds a third lesson to units 1–6, units 7–10, a story for every unit and more hints.
 // Loaded after zh.js. New lessons are appended so saved progress keeps its ids.
 // Story lines: [speaker, characters, pinyin, English]
 {

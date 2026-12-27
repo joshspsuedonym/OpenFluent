@@ -1,4 +1,4 @@
-// OpenLingo: more Serbian reading texts (A1–B2), appended after sr-read.js.
+// OpenFluent: more Serbian reading texts (A1–B2), appended after sr-read.js.
 // Never reorder: progress refers to reading texts by position.
 (() => {
 const C = window.OL_COURSES.sr;

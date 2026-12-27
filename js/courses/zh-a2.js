@@ -1,4 +1,4 @@
-// OpenLingo: Chinese course, part 3 (CEFR A2, roughly HSK 2–3). Adds units 11–20, each with three lessons, tips and a story.
+// OpenFluent: Chinese course, part 3 (CEFR A2, roughly HSK 2–3). Adds units 11–20, each with three lessons, tips and a story.
 // Same formats as zh.js. Story lines: [speaker, characters, pinyin, English]. Never reorder these units.
 (() => {
 const C = window.OL_COURSES.zh;

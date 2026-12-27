@@ -1,4 +1,4 @@
-// OpenLingo: Chinese course, part 7 (CEFR C2, about HSK 6 and beyond). Adds units 51–60, each with three lessons, tips and a story.
+// OpenFluent: Chinese course, part 7 (CEFR C2, about HSK 6 and beyond). Adds units 51–60, each with three lessons, tips and a story.
 // Same formats as zh.js. Never reorder these units: progress refers to them by position.
 (() => {
 const C = window.OL_COURSES.zh;

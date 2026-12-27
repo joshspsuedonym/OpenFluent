@@ -1,4 +1,4 @@
-// OpenLingo: Polish reading texts.
+// OpenFluent: Polish reading texts.
 // Never reorder: progress refers to reading texts by position.
 (() => {
 const C = window.OL_COURSES.pl;

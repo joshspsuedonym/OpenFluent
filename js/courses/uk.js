@@ -1,4 +1,4 @@
-// OpenLingo: Ukrainian course (CEFR A1 to C2). This file holds units 1–10 (A1).
+// OpenFluent: Ukrainian course (CEFR A1 to C2). This file holds units 1–10 (A1).
 // Word:     [target, english, ...accepted alternatives]
 // Sentence: [target, english, ...accepted English alternatives, '=alternative Ukrainian word order']
 // Story:    { title, lines: [[speaker, Ukrainian, English]], q: [[question, [right answer, wrong, wrong]]] }
