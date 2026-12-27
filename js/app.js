@@ -2197,6 +2197,16 @@ function route() {
   if (view !== from) $('#main')?.focus({ preventScroll: true });
 }
 window.addEventListener('hashchange', route);
+// Another tab or the installed app saved progress: load it, so this page doesn't later overwrite it with its older copy.
+// A session in progress keeps going and adds its results to the loaded progress when it ends.
+window.addEventListener('storage', ev => {
+  if (ev.key !== KEY && ev.key !== null) return;          // key null: the site's storage was cleared
+  let next;
+  try { next = sanitize(JSON.parse(ev.newValue || '{}')); } catch (e) { return; }
+  S = next;
+  applyTheme();
+  if (!sess && !$('#sheet')) render();
+});
 setInterval(() => { if (!sess && view === 'learn' && S.course && !$('#sheet')) { const before = S.hearts; hearts(); if (S.hearts !== before) render(); } }, 60000);
 
 route();

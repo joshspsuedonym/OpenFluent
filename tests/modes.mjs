@@ -334,6 +334,16 @@ console.log(`typed past forms: ${past.typed} passed, ${past.accented} with accen
   await page.waitForFunction(() => /does not look like/.test(document.querySelector('#toast')?.textContent));
   await page.selectOption('#set-theme', 'auto');
   ok(await page.evaluate(() => !document.documentElement.hasAttribute('data-theme')), 'automatic theme');
+  // progress saved in another tab is picked up, so this tab can't overwrite it with an older copy
+  const synced = await page.evaluate(() => {
+    const other = JSON.parse(localStorage.getItem('openlingo.v1'));
+    other.xp += 1234; other.settings.theme = 'dark';
+    window.dispatchEvent(new StorageEvent('storage', { key: 'openlingo.v1', newValue: JSON.stringify(other) }));
+    return window.__OL.S().xp === other.xp && document.documentElement.getAttribute('data-theme') === 'dark'
+      && document.querySelector('.stat.xp b').textContent === String(other.xp);
+  });
+  ok(synced, 'progress saved in another tab is loaded');
+  await page.selectOption('#set-theme', 'auto');
 }
 
 // mobile and dark screens
