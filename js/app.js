@@ -4,12 +4,13 @@
 
 const COURSES = window.OL_COURSES;
 const ORDER = ['sr', 'ru', 'zh', 'fr', 'es', 'pl', 'uk'];
-const DAY = 864e5, HEART_MS = 30 * 60 * 1000, MAXH = 5;
-const INT = [0, 1, 2, 4, 8, 16, 32];           // spaced-repetition intervals in days, per box
+const HEART_MS = 30 * 60 * 1000, MAXH = 5;
 const KEY = 'openlingo.v1';
 
 // answer checking lives in js/check.js
 const { PUNCT, SR_LAT, RU_LAT, UK_LAT, LAT, translit, normEn, lev, checkEn, hasSounds, TYPES_PAST, bare, looseT } = window.OL_CHECK;
+// review scheduling lives in js/review.js
+const REVIEW = window.OL_REVIEW;
 const checkTarget = (c, text, answers, item, strict) => window.OL_CHECK.checkTarget(c, text, answers, item, strict, t => show(t, c));
 
 // ---------- small helpers
@@ -122,7 +123,7 @@ function sanitize(o) {
       read: own(c.read, (k, v) => /^\d{1,2}$/.test(k) && v === true ? true : undefined),
       lis: own(c.lis, (k, v) => /^[sr]\d{1,2}$/.test(k) && v === true ? true : undefined),
       gram: own(c.gram, (k, v) => /^[a-z]{1,12}$/.test(k) && v === true ? true : undefined),
-      srs: own(c.srs, (k, v) => /^[ws]:/.test(k) && k.length < 200 ? (r => ({ b: int(r.b, 0, 0, 6), due: num(r.due, 0), n: int(r.n, 0), w: int(r.w, 0) }))(obj(v)) : undefined),
+      srs: own(c.srs, (k, v) => /^[ws]:/.test(k) && k.length < 200 ? (r => ({ b: int(r.b, 0, 0, 6), due: num(r.due, 0), n: int(r.n, 0), w: int(r.w, 0), e: num(r.e, undefined, 1.3, 3), i: num(r.i, undefined, 0, 180) }))(obj(v)) : undefined),
       acc: own(c.acc, (k, v) => /^s:[\d.]+$/.test(k) && Array.isArray(v) ? v.filter(x => typeof x === 'string').map(x => x.slice(0, 300)).slice(0, 20) : undefined),
       xp: int(c.xp, 0),
     };
@@ -310,20 +311,18 @@ function strength(c, item) {
   const r = CS(c.id).srs[item.id];
   if (!r || !r.b) return 0;
   let s = Math.min(4, Math.ceil(r.b * 4 / 6));
-  if (Date.now() > r.due + INT[r.b] * DAY) s = Math.max(1, s - 1);
+  if (REVIEW.overdue(r)) s = Math.max(1, s - 1);
   return s;
 }
+// ok: true or false, or a grade from js/review.js (0 Again, 1 Good, 2 Easy)
 function srsMark(c, item, ok) {
   if (!item) return;
   if (sess) {
     if (ok && sess.marked.has(item.id)) return;
     sess.marked.add(item.id);
   }
-  const cs = CS(c.id), r = cs.srs[item.id] || { b: 0, due: 0, n: 0, w: 0 };
-  r.n++;
-  if (ok) { r.b = Math.min(6, r.b + 1); r.due = Date.now() + INT[r.b] * DAY; }
-  else { r.w++; r.b = Math.max(1, r.b - 2); r.due = Date.now(); }
-  cs.srs[item.id] = r;
+  const cs = CS(c.id);
+  cs.srs[item.id] = REVIEW.next(cs.srs[item.id], typeof ok === 'number' ? ok : ok ? 1 : 0);
 }
 function bumpStreak() {
   const t = dayKey();
@@ -854,8 +853,7 @@ function rateCard(q) {
     srsMark(c, e.item, false); sess.mistakes++; sess.combo = 0; e.tries++;
     if (e.tries < 2) sess.queue.push(Object.assign({}, e, { flip: false })); else sess.done.add(e.uid);
   } else {
-    srsMark(c, e.item, true);
-    if (q === 2) { const r = CS(c.id).srs[e.item.id]; r.b = Math.min(6, r.b + 1); r.due = Date.now() + INT[r.b] * DAY; }
+    srsMark(c, e.item, q);
     if (e.tries === 0) sess.rightFirst++;
     sess.combo++; sess.done.add(e.uid);
   }
@@ -1784,7 +1782,7 @@ function viewSettings() {
       <div class="end-btns left"><button class="btn light" id="data-copy">Copy my progress</button><button class="btn light" id="data-load">Restore from box</button><button class="btn ghost danger-text" id="data-reset">Reset all progress</button></div>
     </section>
     <section class="set-group"><h2>How the courses are built</h2>
-      <p class="muted small">Each course has sixty units. Units 1–10 cover the CEFR A1 topics: introductions, family, food, numbers and time, the city, daily life, shopping, home and routine, weather and hobbies, and the past and future. Units 11–20 cover A2: health, travel, work, services, cooking, feelings and opinions, comparisons, nature, technology and the news, and life stories. Units 21–30 cover B1: housing, education, complaints, relationships, culture, community, money, dreams, telling stories and giving advice. Units 31–40 cover B2: careers, the media, science and health, climate and energy, society, rights and justice, the economy, arts and criticism, history and identity, and debate. Units 41–50 cover C1: leadership, persuasion, law and official language, the mind, international relations, technology and ethics, language and literature, medicine and bioethics, cities and architecture, and values and ideas. Units 51–60 cover C2: nuance and irony, academic writing, negotiation and diplomacy, the courtroom, science and knowledge, proverbs and idioms (chengyu in Chinese), everyday slang, poetry and style, memory and legacy, and fine distinctions between near-synonyms and registers. Grammar is introduced in the order used by the syllabi below. Review uses spaced retrieval: items you miss come back the same day, and items you know return after 1, 2, 4, 8, 16 and 32 days. OpenLingo is vibe-coded: the app and all course content were written with an AI model (Claude), and no native speaker has checked them yet, so mistakes are likely. Please <a href="https://github.com/joshspsuedonym/openlingo/issues" target="_blank" rel="noopener">report anything that looks wrong</a>.</p>
+      <p class="muted small">Each course has sixty units. Units 1–10 cover the CEFR A1 topics: introductions, family, food, numbers and time, the city, daily life, shopping, home and routine, weather and hobbies, and the past and future. Units 11–20 cover A2: health, travel, work, services, cooking, feelings and opinions, comparisons, nature, technology and the news, and life stories. Units 21–30 cover B1: housing, education, complaints, relationships, culture, community, money, dreams, telling stories and giving advice. Units 31–40 cover B2: careers, the media, science and health, climate and energy, society, rights and justice, the economy, arts and criticism, history and identity, and debate. Units 41–50 cover C1: leadership, persuasion, law and official language, the mind, international relations, technology and ethics, language and literature, medicine and bioethics, cities and architecture, and values and ideas. Units 51–60 cover C2: nuance and irony, academic writing, negotiation and diplomacy, the courtroom, science and knowledge, proverbs and idioms (chengyu in Chinese), everyday slang, poetry and style, memory and legacy, and fine distinctions between near-synonyms and registers. Grammar is introduced in the order used by the syllabi below. Review uses spaced retrieval: items you miss come back the same day, and items you know return after 1, 2 and 4 days, then after gaps that keep growing (8, 16, 32 days and more) for items you always get right, and more slowly for items you have missed. OpenLingo is vibe-coded: the app and all course content were written with an AI model (Claude), and no native speaker has checked them yet, so mistakes are likely. Please <a href="https://github.com/joshspsuedonym/openlingo/issues" target="_blank" rel="noopener">report anything that looks wrong</a>.</p>
       <h3 class="src-h">${esc(C().name)} sources</h3>${srcList(SOURCES[C().id] || [])}
       <h3 class="src-h">Method</h3>${srcList(SOURCES.all)}
     </section>

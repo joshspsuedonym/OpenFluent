@@ -42,7 +42,8 @@ Run `npm test` before every pull request. It must report `0 errors`; please fix 
 | `js/grammar-c1.js` | C1 and C2 grammar topics with drills |
 | `js/grammar-es.js`, `js/grammar-pl.js`, `js/grammar-uk.js` | All Spanish, Polish and Ukrainian grammar topics (A1–C2), drills and verb tables |
 | `js/check.js` | Answer checking: transliteration, English and target-language answers |
-| `js/app.js` | The app: exercises, grading, spaced repetition, views |
+| `js/review.js` | Spaced repetition: when each word and sentence comes back |
+| `js/app.js` | The app: exercises, grading, views |
 | `css/style.css`, `css/fonts.css` | Styles and the bundled Rubik font |
 | `tests/validate.mjs` | Data checks |
 | `tests/unit.mjs` | Answer checking and progress sanitizing, in Node |
