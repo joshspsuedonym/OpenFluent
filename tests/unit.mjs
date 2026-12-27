@@ -1,4 +1,4 @@
-// Fast checks of the app's logic that need no browser: English answer checking and progress sanitizing.
+// Fast checks of the app's logic that need no browser: English and target-language answer checking, and progress sanitizing.
 // Run: node tests/unit.mjs (part of npm test). It loads every script from index.html in Node, with a stand-in
 // for the page, so the checks use the real app code and course data.
 import fs from 'node:fs';
@@ -23,7 +23,7 @@ const win = {
 win.window = win;
 vm.createContext(win);
 for (const f of scripts) vm.runInContext(fs.readFileSync(path.join(root, f), 'utf8'), win, { filename: f });
-const { checkEn, sanitize } = win.__OL;
+const { checkEn, checkTarget, sanitize, COURSES } = win.__OL;
 let failed = 0;
 const fail = m => { failed++; console.log('FAIL', m); };
 
@@ -66,6 +66,34 @@ const EN = [
 ];
 for (const [a, acc, exp] of EN) if (checkEn(a, acc).ok !== exp) fail(`checkEn(${JSON.stringify(a)}, ${JSON.stringify(acc)}) should be ${exp ? 'accepted' : 'refused'}`);
 console.log(`answer checks: ${EN.length}`);
+
+// Target-language answer checking: [course, typed answer, accepted answers, strict, result]
+// Results: 'ok' exact, 'note' accepted with a hint (accents, Latin letters, tones), 'typo' accepted as a typo, 'no' refused.
+const TG = [
+  ['ru', 'привет', ['Привет!'], false, 'ok'],
+  ['ru', 'privet', ['Привет!'], false, 'note'],          // Latin letters are accepted with a hint
+  ['ru', 'Я читаю книги', ['Я читаю книгу.'], false, 'no'],   // a wrong case ending is a mistake
+  ['uk', 'pryvit', ['Привіт!'], false, 'note'],
+  ['sr', 'zdravo', ['Здраво!'], false, 'ok'],             // Serbian Latin counts as much as Cyrillic
+  ['es', 'esta en casa', ['Está en casa.'], false, 'note'],
+  ['es', 'esta en casa', ['Está en casa.'], true, 'no'],  // verb drills need the accent
+  ['es', 'yo hablo español', ['Hablo español.'], false, 'ok'],
+  ['es', 'tú hablo español', ['Hablo español.'], false, 'no'],
+  ['fr', 'je suis fatigue', ['Je suis fatigué.'], false, 'note'],
+  ['fr', 'je mange une pome', ['Je mange une pomme.'], false, 'typo'],
+  ['pl', 'ja mówię po polsku', ['Mówię po polsku.'], false, 'ok'],
+  ['pl', 'mowie po polsku', ['Mówię po polsku.'], false, 'note'],
+];
+const kind = r => !r.ok ? 'no' : r.typo ? 'typo' : r.note ? 'note' : 'ok';
+for (const [id, typed, acc, strict, exp] of TG) {
+  const got = kind(checkTarget(COURSES[id], typed, acc, null, strict));
+  if (got !== exp) fail(`checkTarget(${id}, ${JSON.stringify(typed)}${strict ? ', strict' : ''}) gave ${got}, expected ${exp}`);
+}
+// Chinese: characters, or pinyin with or without tones
+const zh = COURSES.zh, ni = { pins: ['nǐ', 'hǎo'] };
+const ZH = [['你好', 'ok'], ['他好', 'no'], ['nǐ hǎo', 'ok'], ['ni hao', 'note'], ['ni3 hao2', 'note'], ['ni hao ma', 'no']];
+for (const [typed, exp] of ZH) { const got = kind(checkTarget(zh, typed, ['你好！'], ni)); if (got !== exp) fail(`checkTarget(zh, ${JSON.stringify(typed)}) gave ${got}, expected ${exp}`); }
+console.log(`target answer checks: ${TG.length + ZH.length}`);
 
 // progress restore must ignore anything that isn't valid progress
 const x = sanitize({ course: 'xx', settings: { goal: '<img src=x onerror=alert(1)>', rate: 'fast', sound: 'yes' }, hearts: 99, xp: -5, last: '<b>', days: { '2026-01-01': 10, evil: 5 }, ach: { first: '2026-01-01', __proto__: { polluted: 1 } }, c: { sr: { les: { '0.0': 7, bad: 1 }, acc: { 's:0.0.0': ['ok', 5] } }, evil: {} } });
