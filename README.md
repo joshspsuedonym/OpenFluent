@@ -64,7 +64,7 @@ or computer (Add to Home Screen in Safari, Install in Chrome or Edge).
   with spelling-pattern and "which word do you hear" drills
 - Mistakes come back at the end of a lesson; typos in longer words are forgiven;
   "My answer should be accepted" remembers your alternative translation
-- Backup files to save your progress or move it to another device
+- Backup files, and **Send to another device**: send your progress with the share menu (AirDrop, Messages, email), open it on the other device, and combine it with what is there, keeping the further progress of the two for each lesson and word. Nothing goes through a server
 - "Jump here" test to skip ahead, keyboard shortcuts (1–4, Enter, Backspace, Esc), light and dark themes
 - Each unit shows its CEFR level (A1–C2) on the learning path
 - Checked with axe for WCAG 2 AA in light and dark mode: colour contrast, labels and roles

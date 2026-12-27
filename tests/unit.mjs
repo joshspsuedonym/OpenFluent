@@ -1,9 +1,9 @@
-// Fast checks of the app's logic that need no browser: English and target-language answer checking, review scheduling, and progress sanitizing.
+// Fast checks of the app's logic that need no browser: English and target-language answer checking, review scheduling, and progress sanitizing and combining.
 // Run: node tests/unit.mjs (part of npm test). tests/load-app.mjs loads the real app code and all seven courses in Node.
 import { loadApp } from './load-app.mjs';
 
 const win = loadApp();
-const { checkEn, checkTarget, sanitize, COURSES } = win.__OL;
+const { checkEn, checkTarget, sanitize, merge, COURSES } = win.__OL;
 let failed = 0;
 const fail = m => { failed++; console.log('FAIL', m); };
 
@@ -130,6 +130,27 @@ const SAN = {
 };
 for (const [what, ok] of Object.entries(SAN)) if (!ok) fail('progress sanitizing: ' + what);
 console.log(`progress sanitizing checks: ${Object.keys(SAN).length}`);
+
+// Combining progress from two devices: the further of the two everywhere, settings from this device
+{
+  const A = sanitize({ course: 'sr', settings: { theme: 'dark' }, xp: 120, streak: 3, best: 5, last: '2026-12-20', days: { '2026-12-19': 30, '2026-12-20': 40 }, ach: { first: '2026-12-01' },
+    c: { sr: { les: { '0.0': 3, '0.1': 1 }, cp: { 0: true }, srs: { 'w:a': { b: 3, due: 5, n: 4, w: 0 }, 'w:b': { b: 1, due: 9, n: 1, w: 1 } }, acc: { 's:0.0.0': ['Hi.'] }, xp: 120 } } });
+  const B = sanitize({ course: 'ru', settings: { theme: 'light' }, xp: 90, streak: 1, best: 2, last: '2026-12-26', days: { '2026-12-20': 10, '2026-12-26': 50 }, ach: { first: '2026-11-30', unit: '2026-12-26' },
+    c: { sr: { les: { '0.0': 1, '0.2': 2 }, cp: { 1: true }, srs: { 'w:a': { b: 1, due: 7, n: 2, w: 1 }, 'w:b': { b: 4, due: 3, n: 6, w: 1 }, 'w:c': { b: 1, due: 1, n: 1, w: 0 } }, acc: { 's:0.0.0': ['Hello.'] }, xp: 60 }, ru: { les: { '0.0': 2 }, xp: 30 } } });
+  const M = merge(A, B), mc = M.c.sr;
+  const MG = {
+    'lesson levels': mc.les['0.0'] === 3 && mc.les['0.1'] === 1 && mc.les['0.2'] === 2, 'checkpoints': mc.cp[0] && mc.cp[1],
+    'word records': mc.srs['w:a'].n === 4 && mc.srs['w:b'].n === 6 && mc.srs['w:c'], 'accepted answers': mc.acc['s:0.0.0'].length === 2,
+    'course only on the other device': M.c.ru?.les['0.0'] === 2, 'XP is the higher, not the sum': M.xp === 120 && mc.xp === 120,
+    'days': M.days['2026-12-20'] === 40 && M.days['2026-12-26'] === 50, 'achievements keep the earliest date': M.ach.first === '2026-11-30' && M.ach.unit === '2026-12-26',
+    'streak from the later day': M.last === '2026-12-26' && M.streak === 1 && M.best === 5, "this device's course and settings": M.course === 'sr' && M.settings.theme === 'dark',
+    'combining twice changes nothing': JSON.stringify(merge(M, B).c) === JSON.stringify(M.c) && JSON.stringify(merge(M, M)) === JSON.stringify(M),
+    'either order gives the same courses': JSON.stringify(Object.keys(merge(B, A).c.sr.les).sort().map(k => [k, merge(B, A).c.sr.les[k]])) === JSON.stringify(Object.keys(mc.les).sort().map(k => [k, mc.les[k]])),
+    'inputs are left alone': A.c.sr.les['0.2'] === undefined && !A.c.ru,
+  };
+  for (const [what, ok] of Object.entries(MG)) if (!ok) fail('combining progress: ' + what);
+  console.log(`progress combining checks: ${Object.keys(MG).length}`);
+}
 
 console.log(failed ? `\n${failed} failed` : '\nall passed');
 process.exit(failed ? 1 : 0);

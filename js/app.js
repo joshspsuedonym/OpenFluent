@@ -154,6 +154,28 @@ function sanitize(o) {
   }
   return S2;
 }
+// Combines progress from two devices, both already sanitized. For each lesson, word, day and course it keeps the
+// further of the two, so sending progress back and forth never loses or double-counts anything. XP takes the
+// higher total, not the sum. Settings, hearts and the open course stay as they are on this device (mine).
+function merge(mine, other) {
+  const out = JSON.parse(JSON.stringify(mine)), max = (a, b) => Math.max(a | 0, b | 0);
+  out.xp = max(mine.xp, other.xp); out.best = max(mine.best, other.best);
+  if ((other.last || '') > (mine.last || '')) { out.last = other.last; out.streak = other.streak; }
+  else if (other.last === mine.last) out.streak = max(mine.streak, other.streak);
+  for (const [k, v] of Object.entries(other.days)) out.days[k] = max(out.days[k], v);
+  for (const [k, v] of Object.entries(other.ach)) if (!out.ach[k] || v < out.ach[k]) out.ach[k] = v;
+  for (const [id, b] of Object.entries(other.c)) {
+    const a = out.c[id] ||= { les: {}, cp: {}, srs: {}, acc: {}, xp: 0 };
+    for (const f of ['les', 'cp', 'story', 'read', 'lis', 'gram', 'srs', 'acc']) a[f] ||= {};
+    for (const [k, v] of Object.entries(b.les)) a.les[k] = max(a.les[k], v);
+    for (const f of ['cp', 'story', 'read', 'lis', 'gram']) for (const k of Object.keys(b[f] || {})) a[f][k] = true;
+    // a word or sentence keeps the record answered more often; on a tie, the one due later
+    for (const [k, r] of Object.entries(b.srs)) { const q = a.srs[k]; if (!q || r.n > q.n || (r.n === q.n && r.due > q.due)) a.srs[k] = { ...r }; }
+    for (const [k, list] of Object.entries(b.acc)) a.acc[k] = [...new Set([...(a.acc[k] || []), ...list])].slice(0, 20);
+    a.xp = max(a.xp, b.xp);
+  }
+  return sanitize(out);
+}
 try { S = sanitize(JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { S = DEF(); }
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* storage unavailable: keep going */ } };
 const CS = id => S.c[id] || (S.c[id] = { les: {}, cp: {}, srs: {}, acc: {}, xp: 0 });
@@ -1818,8 +1840,11 @@ function viewSettings() {
       <p class="muted small">Voices come from your system. On a Mac: System Settings › Accessibility › Spoken Content › System voice › Manage Voices, then add Russian, Chinese (China mainland), French, Spanish (Mexico), Polish, Ukrainian and Serbian or Croatian. Reload OpenLingo afterwards.</p>
     </section>
     <section class="set-group"><h2>Your data</h2>
-      <p class="muted small">Your progress is only in this browser, so clearing its data erases it. Save a backup now and then, or use one to move to another device.</p>
-      <div class="end-btns left"><button class="btn primary" id="data-save">Save a backup file</button><button class="btn light" id="data-open">Restore from a file</button><input type="file" id="data-file" accept=".json,application/json" aria-label="Backup file" hidden></div>
+      <p class="muted small">Your progress is only in this browser, so clearing its data erases it. Save a backup now and then.</p>
+      <div class="end-btns left"><button class="btn primary" id="data-save">Save a backup file</button><button class="btn light" id="data-open">Open a progress file</button><input type="file" id="data-file" accept=".json,application/json" aria-label="Backup file" hidden></div>
+      <p class="small"><b>Use another device</b></p>
+      <p class="muted small">Send your progress with your device's share menu (AirDrop, Messages, email), then open the file in OpenLingo on the other device, with Open a progress file or by dragging it onto the page. You can combine it with what is there, so you can go back and forth between devices.</p>
+      <div class="end-btns left"><button class="btn primary" id="data-send">Send to another device</button></div>
       <p class="muted small">You can also copy your progress as text and paste it in the other browser.</p>
       <textarea id="data-box" rows="3" placeholder="Paste a progress copy here" aria-label="Progress data"></textarea>
       <div class="end-btns left"><button class="btn light" id="data-copy">Copy my progress</button><button class="btn light" id="data-load">Restore from box</button><button class="btn ghost danger-text" id="data-reset">Reset all progress</button></div>
@@ -1912,10 +1937,25 @@ function restore(text) {
   try { o = JSON.parse(text); } catch (e) { o = null; }
   if (!o || typeof o !== 'object' || !o.settings || !o.c) return toast('That does not look like an OpenLingo progress copy.');
   const next = sanitize(o);
-  const go = () => { S = next; save(); closeSheet(); render(); toast('Progress restored.'); };
-  if (!S.xp) return go();
-  sheet(`<h3>Replace your progress?</h3><p class="muted">The backup has ${next.xp} XP and this browser has ${S.xp} XP. Restoring replaces everything saved here.</p><div class="end-btns"><button class="btn primary" id="restore-go">Replace</button><button class="btn ghost" data-close>Cancel</button></div>`);
-  $('#restore-go').onclick = ev => { ev.stopPropagation(); go(); };
+  const done = (n, msg) => { S = n; save(); closeSheet(); render(); toast(msg); };
+  if (!S.xp) return done(next, 'Progress restored.');
+  sheet(`<h3>Add this progress?</h3><p class="muted">The file has ${next.xp} XP and this device has ${S.xp} XP. Combine keeps the further progress of the two for each lesson and word, so nothing is lost. Replace throws away what is saved here.</p><div class="end-btns"><button class="btn primary" id="restore-merge">Combine</button><button class="btn ghost" id="restore-go">Replace</button><button class="btn ghost" data-close>Cancel</button></div>`);
+  $('#restore-merge').onclick = ev => { ev.stopPropagation(); done(merge(S, next), 'Progress combined.'); };
+  $('#restore-go').onclick = ev => { ev.stopPropagation(); done(next, 'Progress replaced.'); };
+}
+const backupFile = () => new File([JSON.stringify(S)], `openlingo-${dayKey()}.json`, { type: 'application/json' });
+function saveBackup(msg = 'Backup file saved.') {
+  const a = document.createElement('a'), url = URL.createObjectURL(backupFile());
+  a.href = url; a.download = `openlingo-${dayKey()}.json`;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+  toast(msg);
+}
+// The share menu of the device (AirDrop, Messages, Nearby Share, email…). OpenLingo itself sends nothing anywhere.
+function sendProgress() {
+  const f = backupFile();
+  if (!navigator.canShare?.({ files: [f] })) return saveBackup('This browser can\'t share files, so the file was saved instead. Send it to your other device and open it there.');
+  navigator.share({ files: [f], title: 'OpenLingo progress' }).catch(e => { if (e?.name !== 'AbortError') saveBackup('Sharing didn\'t work, so the file was saved instead.'); });
 }
 
 // ---------- global events
@@ -1966,14 +2006,8 @@ document.addEventListener('click', ev => {
   }
   if (t.id === 'data-load') return restore($('#data-box').value);
   if (t.id === 'data-open') return $('#data-file').click();
-  if (t.id === 'data-save') {
-    const a = document.createElement('a'), url = URL.createObjectURL(new Blob([JSON.stringify(S)], { type: 'application/json' }));
-    a.href = url; a.download = `openlingo-${dayKey()}.json`;
-    document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 10000);
-    toast('Backup file saved.');
-    return;
-  }
+  if (t.id === 'data-save') return saveBackup();
+  if (t.id === 'data-send') return sendProgress();
   if (t.id === 'data-reset') {
     if (t.dataset.armed) { try { localStorage.removeItem(KEY); } catch (e) { /* ignore */ } S = DEF(); save(); view = 'learn'; render(); toast('Progress reset.'); }
     else { t.dataset.armed = '1'; t.textContent = 'Tap again to erase everything'; setTimeout(() => { if (t.isConnected) { delete t.dataset.armed; t.textContent = 'Reset all progress'; } }, 4000); }
@@ -2000,6 +2034,15 @@ document.addEventListener('change', ev => {
   if (t.id === 'set-rate') { st.rate = +t.value; save(); speak(C().units[0].lessons[0].words[0].t); }
 });
 document.addEventListener('keydown', trapTab);
+// a progress file dragged onto the page opens like Open a progress file
+document.addEventListener('dragover', ev => { if ([...(ev.dataTransfer?.items || [])].some(i => i.kind === 'file')) ev.preventDefault(); });
+document.addEventListener('drop', ev => {
+  const f = ev.dataTransfer?.files?.[0];
+  if (!f) return;
+  ev.preventDefault();
+  if (sess) return toast('Finish or quit this session first.');
+  f.text().then(restore, () => toast('That file could not be read.'));
+});
 document.addEventListener('keydown', onKey);
 function route() {
   const h = location.hash.slice(1), from = view;
@@ -2024,5 +2067,5 @@ setInterval(() => { if (!sess && view === 'learn' && S.course && !$('#sheet')) {
 
 route();
 // test hook (used by the automated checks in tests/)
-window.__OL = { checkTarget, audioPlan, buildGrammar, buildConj, get au() { return au; }, S: () => S, sanitize, normEn, checkEn, wordAccepts, translit, SR_LAT, RU_LAT, UK_LAT, COURSES, startSession, get sess() { return sess; }, grade, loadCourse, META };
+window.__OL = { checkTarget, audioPlan, buildGrammar, buildConj, get au() { return au; }, S: () => S, sanitize, normEn, checkEn, wordAccepts, translit, SR_LAT, RU_LAT, UK_LAT, COURSES, startSession, get sess() { return sess; }, grade, loadCourse, META, merge };
 }
