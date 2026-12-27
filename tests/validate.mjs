@@ -2,11 +2,15 @@
 import fs from 'node:fs';
 import vm from 'node:vm';
 import path from 'node:path';
+import { enWordsFile } from './en-words.mjs';
 
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 const ctx = { window: {} };
 vm.createContext(ctx);
-for (const f of ['sr', 'sr-ext', 'sr-a2', 'sr-b1', 'sr-b2', 'sr-c1', 'sr-c2', 'sr-read', 'sr-words', 'sr-read2', 'sr-read3', 'ru', 'ru-ext', 'ru-a2', 'ru-b1', 'ru-b2', 'ru-c1', 'ru-c2', 'ru-read', 'ru-words', 'ru-read2', 'ru-read3', 'zh', 'zh-ext', 'zh-a2', 'zh-b1', 'zh-b2', 'zh-c1', 'zh-c2', 'zh-read', 'zh-words', 'zh-read2', 'zh-read3', 'fr', 'fr-a2', 'fr-b1', 'fr-b2', 'fr-c1', 'fr-c2', 'fr-read', 'fr-words', 'fr-read2', 'fr-read3', 'es', 'es-a2', 'es-b1', 'es-b2', 'es-c1', 'es-c2', 'es-read', 'es-words', 'es-read2', 'es-read3', 'pl', 'pl-a2', 'pl-b1', 'pl-b2', 'pl-c1', 'pl-c2', 'pl-read', 'pl-words', 'pl-read2', 'pl-read3', 'uk', 'uk-a2', 'uk-b1', 'uk-b2', 'uk-c1', 'uk-c2', 'uk-read', 'uk-words', 'uk-read2', 'uk-read3']) if (!/-(words|read2|read3|c1)$/.test(f) || fs.existsSync(path.join(root, `js/courses/${f}.js`))) vm.runInContext(fs.readFileSync(path.join(root, `js/courses/${f}.js`), 'utf8'), ctx);
+// js/courses.js lists each course's files in loading order
+vm.runInContext(fs.readFileSync(path.join(root, 'js/courses.js'), 'utf8'), ctx);
+const MANIFEST = ctx.window.OL_MANIFEST;
+for (const m of Object.values(MANIFEST)) for (const f of m.files) vm.runInContext(fs.readFileSync(path.join(root, `js/courses/${f}`), 'utf8'), ctx);
 for (const f of ['grammar', 'grammar-ext', 'grammar-b2', 'grammar-c1', 'grammar-es', 'grammar-pl', 'grammar-uk']) vm.runInContext(fs.readFileSync(path.join(root, `js/${f}.js`), 'utf8'), ctx);
 const GRAMMAR = ctx.window.OL_GRAMMAR;
 const COURSES = ctx.window.OL_COURSES;
@@ -196,10 +200,35 @@ for (const id of ['sr', 'ru', 'zh', 'fr', 'es', 'pl', 'uk']) {
   if (!zh && (G.pron || []).length !== 6) err(`${id} grammar needs 6 pronouns`);
   console.log(`${id} grammar: ${G.topics.length} topics, ${nd} drills, ${(G.verbs || []).length} verbs`);
 }
-// the service worker must cache every file index.html loads, or the app breaks offline
+// js/courses.js must describe each course as its files do, and list every course file once
+{
+  const onDisk = fs.readdirSync(path.join(root, 'js/courses')).filter(f => f.endsWith('.js'));
+  const listed = Object.values(MANIFEST).flatMap(m => m.files);
+  onDisk.filter(f => !listed.includes(f)).forEach(f => err(`js/courses.js does not list js/courses/${f}`));
+  listed.filter((f, i) => listed.indexOf(f) !== i).forEach(f => err(`js/courses.js lists ${f} twice`));
+  Object.keys(MANIFEST).filter(id => !COURSES[id]).forEach(id => err(`js/courses.js lists ${id}, but its files define no course ${id}`));
+  for (const [id, m] of Object.entries(MANIFEST)) {
+    const c = COURSES[id];
+    if (m.files[0] !== `${id}.js`) err(`js/courses.js: ${id} must load ${id}.js first`);
+    m.files.filter(f => !f.startsWith(id + '-') && f !== `${id}.js`).forEach(f => err(`js/courses.js: ${f} is listed under ${id}`));
+    for (const k of ['name', 'native', 'color']) if (m[k] !== c[k]) err(`js/courses.js: ${id} ${k} is ${JSON.stringify(m[k])}, the course says ${JSON.stringify(c[k])}`);
+    if (JSON.stringify(m.tts) !== JSON.stringify(c.tts)) err(`js/courses.js: ${id} tts differs from the course`);
+    if (m.sample !== c.units[0].lessons[0].words[0][0]) err(`js/courses.js: ${id} sample should be ${c.units[0].lessons[0].words[0][0]}`);
+    if (m.units !== c.units.length) err(`js/courses.js: ${id} has ${c.units.length} units, not ${m.units}`);
+    c.units.forEach((U, u) => { if (U.lessons.length !== m.lessons) err(`js/courses.js: ${id} unit ${u + 1} has ${U.lessons.length} lessons, not ${m.lessons}`); });
+  }
+}
+// js/en-words.js is made from the courses' English; it must be remade when that changes
+{
+  const have = fs.readFileSync(path.join(root, 'js/en-words.js'), 'utf8');
+  if (have !== enWordsFile()) err('js/en-words.js is out of date: run npm run words');
+}
+// the service worker must cache every file index.html loads and every course file, or the app breaks offline
 {
   const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8'), sw = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
+  if (/src="js\/courses\//.test(html)) err('index.html loads a course file: courses load from js/courses.js when opened');
   const need = [...html.matchAll(/(?:href|src)="((?:css|js|icons)\/[^"]+|manifest\.webmanifest)"/g)].map(m => m[1]);
+  Object.values(MANIFEST).flatMap(m => m.files).forEach(f => need.push('js/courses/' + f));
   need.forEach(f => { if (!sw.includes(`'${f}'`)) err(`sw.js does not cache ${f}`); });
   [...sw.matchAll(/^ {2}'([^']+)',$/gm)].map(m => m[1]).filter(f => f !== './').forEach(f => { if (!fs.existsSync(path.join(root, f))) err(`sw.js caches a missing file: ${f}`); });
 }

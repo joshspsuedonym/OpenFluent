@@ -116,6 +116,7 @@ No native speaker has reviewed the content yet (see the warning at the top). An 
 ## Development
 ```sh
 npm test          # validate the course data and check answer grading (no browser needed)
+npm run words     # remake js/en-words.js after changing English text in a course
 npm run lint      # check the code with ESLint (needs `npm install` first)
 npm run e2e       # play through every course in a browser (needs `npm install` first)
 npm run modes     # play every grammar topic and practice mode in a browser
@@ -126,10 +127,11 @@ Corrections from native speakers are especially welcome.
 ## Files
 - `js/courses/sr.js` + `sr-ext.js`, `ru.js` + `ru-ext.js`, `zh.js` + `zh-ext.js`, `fr.js`, `es.js`, then `*-a2.js`, `*-b1.js`, `*-b2.js`, `*-c1.js`, the reading texts in `*-read.js`, `*-read2.js` and `*-read3.js`, and the word packs in `*-words.js`: course content
   (the `-ext` files add lessons 3, units 7–10 and stories; new lessons are appended so saved progress stays valid)
+- `js/courses.js`: the course list (each course's files load when you open it); `js/en-words.js`: English words for answer checking, made by `npm run words`
 - `js/app.js`: the app; `js/check.js`: answer checking; `js/review.js`: review scheduling; `css/style.css`: styles; `css/fonts.css` + `fonts/`: the bundled Rubik font
 - `sw.js`: the service worker that caches the app for offline use; `manifest.webmanifest` + `icons/`: install icons and the link preview image
 - `js/grammar.js`: grammar topics, drills and verb tables; `js/grammar-es.js`, `js/grammar-pl.js` and `js/grammar-uk.js` hold the Spanish, Polish and Ukrainian ones
-- `tests/validate.mjs`: checks course and grammar data; `tests/unit.mjs`: answer checking and progress sanitizing in Node; `tests/e2e.mjs`: browser playthrough;
+- `tests/validate.mjs`: checks course and grammar data; `tests/unit.mjs`: answer checking, review scheduling and progress sanitizing in Node; `tests/e2e.mjs`: browser playthrough;
   `tests/modes.mjs`: grammar and practice modes
 
 ## License

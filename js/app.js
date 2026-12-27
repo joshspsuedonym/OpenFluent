@@ -2,7 +2,7 @@
 {
 'use strict';
 
-const COURSES = window.OL_COURSES;
+const COURSES = window.OL_COURSES, META = window.OL_MANIFEST;   // META: js/courses.js, known before a course loads
 const ORDER = ['sr', 'ru', 'zh', 'fr', 'es', 'pl', 'uk'];
 const HEART_MS = 30 * 60 * 1000, MAXH = 5;
 const KEY = 'openlingo.v1';
@@ -72,9 +72,33 @@ function prep(c) {
   if (zh) c.words.forEach(w => { c.tokPin[w.t] ??= w.r; });
   c.enPool = [...new Set(c.sents.flatMap(s => enToks(s.e)))];
 }
-ORDER.forEach(id => prep(COURSES[id]));
 const GRAM = window.OL_GRAMMAR || {};
-ORDER.forEach(id => { COURSES[id].gram = GRAM[id] || { topics: [], verbs: [], pron: [] }; });
+// A course is ready once its files have run and prep has indexed them. Each course loads when it is opened
+// (loadCourse). Courses already on the page, as in the Node tests, are made ready now.
+function ready(id) {
+  const c = COURSES[id];
+  if (!c.ready) { prep(c); c.gram = GRAM[id] || { topics: [], verbs: [], pron: [] }; c.ready = true; }
+  return c;
+}
+ORDER.forEach(id => { if (COURSES[id]) ready(id); });
+const loading = {};
+function loadCourse(id) {
+  if (COURSES[id]?.ready) return Promise.resolve(COURSES[id]);
+  return loading[id] ||= new Promise((ok, bad) => {
+    let failed = false;
+    delete COURSES[id];      // a retry after a failed load starts clean
+    // async = false: the files download side by side but run in order
+    META[id].files.forEach((f, i, all) => {
+      const el = document.createElement('script');
+      el.src = 'js/courses/' + f; el.async = false;
+      el.onerror = () => { failed = true; bad(new Error('Could not load ' + f)); };
+      if (i === all.length - 1) el.onload = () => { if (failed) return; try { ok(ready(id)); } catch (e) { bad(e); } };
+      document.head.append(el);
+    });
+  }).catch(e => { delete loading[id]; throw e; });
+}
+// The course object when it is loaded, otherwise what js/courses.js knows about it (name, colour, voices, size).
+const courseOf = id => COURSES[id]?.ready ? COURSES[id] : META[id];
 const FR_AVOIR = ['ai', 'as', 'a', 'avons', 'avez', 'ont'], FR_ETRE = ['suis', 'es', 'est', 'sommes', 'êtes', 'sont'];
 const SR_AUX = ['сам', 'си', 'је', 'смо', 'сте', 'су'];
 
@@ -302,11 +326,19 @@ const unitOpen = (c, u) => u === 0 || !!CS(c.id).cp[u - 1];
 const lessonOpen = (c, u, l) => unitOpen(c, u) && (l === 0 || lvl(c.id, u, l - 1) >= 1);
 const cpOpen = (c, u) => unitOpen(c, u) && c.units[u].lessons.every((_, l) => lvl(c.id, u, l) >= 1);
 function courseProgress(c) {
+  if (!c.ready) {      // not loaded: count from saved progress and the course's size in js/courses.js
+    const m = META[c.id], cs = S.c[c.id] || {};
+    let done = 0;
+    for (let u = 0; u < m.units; u++) { for (let l = 0; l < m.lessons; l++) done += cs.les?.[`${u}.${l}`] | 0; done += cs.cp?.[u] ? 1 : 0; }
+    return done / (m.units * (m.lessons * 3 + 1));
+  }
   let done = 0, total = 0;
   c.units.forEach((U, u) => { U.lessons.forEach((_, l) => { total += 3; done += lvl(c.id, u, l); }); total += 1; done += CS(c.id).cp[u] ? 1 : 0; });
   return done / total;
 }
 const learnedWords = c => c.words.filter(w => (CS(c.id).srs[w.id]?.b | 0) >= 1).length;
+// Words learned in any course, loaded or not: a course that isn't loaded counts from saved progress.
+const learnedCount = id => COURSES[id]?.ready ? learnedWords(COURSES[id]) : Object.entries(S.c[id]?.srs || {}).filter(([k, r]) => k.startsWith('w:') && r.b >= 1).length;
 function strength(c, item) {
   const r = CS(c.id).srs[item.id];
   if (!r || !r.b) return 0;
@@ -341,7 +373,7 @@ const ACH = [
   { id: 'xp1000', name: 'Scholar', desc: 'Earn 1,000 XP', icon: 'bolt', test: () => S.xp >= 1000 },
   { id: 'unit', name: 'Unit cleared', desc: 'Pass a unit checkpoint', icon: 'trophy' },
   { id: 'gold', name: 'Mastery', desc: 'Take a lesson to level 3', icon: 'crown' },
-  { id: 'words50', name: 'Wordsmith', desc: 'Learn 50 words', icon: 'cards', test: () => ORDER.reduce((n, id) => n + learnedWords(COURSES[id]), 0) >= 50 },
+  { id: 'words50', name: 'Wordsmith', desc: 'Learn 50 words', icon: 'cards', test: () => ORDER.reduce((n, id) => n + learnedCount(id), 0) >= 50 },
   { id: 'poly', name: 'Polyglot', desc: 'Earn XP in three languages', icon: 'book', test: () => ORDER.filter(id => (S.c[id]?.xp | 0) > 0).length >= 3 },
   { id: 'story', name: 'Storyteller', desc: 'Finish a story', icon: 'book' },
 ];
@@ -1439,10 +1471,21 @@ function applyTheme() {
   const t = S.settings.theme, r = document.documentElement;
   if (t === 'auto') r.removeAttribute('data-theme'); else r.setAttribute('data-theme', t);
 }
+// Shown while a course's files load; renders the course once they have, or offers to try again.
+function viewLoading(app, id) {
+  const m = META[id];
+  document.documentElement.style.setProperty('--cc', m.color);
+  if (!app.querySelector('.loading[role="status"]')) app.innerHTML = `<div class="page loading" role="status"><p class="muted center">Loading ${esc(m.name)}…</p></div>`;
+  loadCourse(id).then(() => { if (S.course === id) render(); }, () => {
+    if (S.course !== id) return;
+    app.innerHTML = `<div class="page loading" role="alert"><p class="center">The ${esc(m.name)} course could not be loaded.</p><div class="end-btns"><button class="btn primary" data-retry-course>Try again</button><button class="btn ghost" data-course-pick>Choose another course</button></div></div>`;
+  });
+}
 function render() {
   hearts(); applyTheme();
   const app = $('#app');
-  if (!S.course || !COURSES[S.course]) { app.innerHTML = viewWelcome(); document.documentElement.style.removeProperty('--cc'); return; }
+  if (!S.course || !META[S.course]) { app.innerHTML = viewWelcome(); document.documentElement.style.removeProperty('--cc'); return; }
+  if (!COURSES[S.course]?.ready) { viewLoading(app, S.course); return; }
   const c = C();
   document.documentElement.style.setProperty('--cc', c.color);
   if (!VIEWS.some(v => v[0] === view)) view = 'learn';
@@ -1474,7 +1517,7 @@ function viewWelcome() {
       <p>Free, open and without an account. Pick a language and start.</p>
     </div>
     <h2 class="wel-h">I want to learn</h2>
-    <div class="wel-courses">${ORDER.map(id => { const c = COURSES[id]; return `<button class="wel-card" data-course="${id}" style="--cc:${c.color}">${FLAG[id]}<b>${esc(c.name)}</b><span lang="${id}">${esc(c.native)}</span><small>${c.units.length} units · ${c.words.length} words · ${c.sents.length} sentences</small></button>`; }).join('')}</div>
+    <div class="wel-courses">${ORDER.map(id => { const c = META[id]; return `<button class="wel-card" data-course="${id}" style="--cc:${c.color}">${FLAG[id]}<b>${esc(c.name)}</b><span lang="${id}">${esc(c.native)}</span><small>${c.units} units · A1 to C2</small></button>`; }).join('')}</div>
     <p class="note">This app and its courses were vibe-coded with AI and have not yet been checked by native speakers, so mistakes are likely. Double-check anything important.</p>
     <h2 class="wel-h">Daily goal</h2>
     <div class="goal-pick">${[[10, 'Casual'], [20, 'Regular'], [30, 'Serious'], [50, 'Intense']].map(([g, n]) => `<button class="goal-opt ${S.settings.goal === g ? 'on' : ''}" data-goal="${g}"><b>${n}</b><span>${g} XP a day</span></button>`).join('')}</div>
@@ -1732,7 +1775,7 @@ function viewWords() {
 function viewProfile() {
   const week = Array.from({ length: 7 }, (_, i) => { const d = daysAgo(6 - i); return { l: d.toLocaleDateString(undefined, { weekday: 'short' }), xp: S.days[dayKey(d)] || 0 }; });
   const max = Math.max(S.settings.goal, ...week.map(d => d.xp)) * 1.15;      // headroom, so the goal line stays clear of the numbers
-  const totalWords = ORDER.reduce((n, id) => n + learnedWords(COURSES[id]), 0);
+  const totalWords = ORDER.reduce((n, id) => n + learnedCount(id), 0);
   return `<div class="page"><header class="page-h"><div><h1>Your progress</h1><p class="muted">Everything is saved in this browser, on this device only.</p></div></header>
     <div class="tiles">
       <div class="tile-stat">${I.flame}<b>${curStreak()}</b><span>Day streak</span></div>
@@ -1743,14 +1786,14 @@ function viewProfile() {
     <h2 class="sec-h">This week <small class="muted">Goal: ${S.settings.goal} XP a day</small></h2>
     <div class="weekchart">${week.map(d => `<div class="wc-col"><span class="wc-v">${d.xp || ''}</span><div class="wc-bar"><i style="height:${d.xp / max * 100}%"></i></div><small>${esc(d.l)}</small></div>`).join('')}<div class="wc-goal" style="bottom:calc(${S.settings.goal / max} * var(--wc-h) + 40px)"></div></div>
     <h2 class="sec-h">Courses</h2>
-    <div class="course-prog">${ORDER.map(id => { const c = COURSES[id], p = Math.round(courseProgress(c) * 100); return `<button class="cp-row" data-course="${id}" style="--cc:${c.color}">${FLAG[id]}<div><b>${esc(c.name)}</b><small>${learnedWords(c)} words · ${S.c[id]?.xp | 0} XP</small></div><div class="meter"><i style="width:${p}%"></i></div><span>${p}%</span></button>`; }).join('')}</div>
+    <div class="course-prog">${ORDER.map(id => { const c = courseOf(id), p = Math.round(courseProgress(c) * 100); return `<button class="cp-row" data-course="${id}" style="--cc:${c.color}">${FLAG[id]}<div><b>${esc(c.name)}</b><small>${learnedCount(id)} words · ${S.c[id]?.xp | 0} XP</small></div><div class="meter"><i style="width:${p}%"></i></div><span>${p}%</span></button>`; }).join('')}</div>
     <h2 class="sec-h">Achievements</h2>
     <div class="achs">${ACH.map(a => `<div class="ach ${S.ach[a.id] ? 'got' : ''}">${I[a.icon]}<div><b>${esc(a.name)}</b><span>${esc(a.desc)}</span>${S.ach[a.id] ? `<small>Earned ${esc(S.ach[a.id])}</small>` : ''}</div></div>`).join('')}</div></div>`;
 }
 function viewSettings() {
   const st = S.settings;
   const sw = (id, on, label, hint) => `<label class="row-set"><span><b>${label}</b>${hint ? `<small>${hint}</small>` : ''}</span><input type="checkbox" class="switch" id="${id}" ${on ? 'checked' : ''}></label>`;
-  const voiceRows = ORDER.map(id => { const c = COURSES[id], v = voiceFor(c); return `<div class="row-set"><span><b>${esc(c.name)}</b><small>${v ? `${esc(v.name)} (${esc(v.lang)})${id === 'sr' && !/^sr/i.test(v.lang) ? ': reads Serbian in Latin script' : ''}` : 'No voice installed: listening exercises are replaced'}</small></span><button class="btn light" data-say-test="${id}" ${v ? '' : 'disabled'}>Test</button></div>`; }).join('');
+  const voiceRows = ORDER.map(id => { const c = META[id], v = voiceFor(c); return `<div class="row-set"><span><b>${esc(c.name)}</b><small>${v ? `${esc(v.name)} (${esc(v.lang)})${id === 'sr' && !/^sr/i.test(v.lang) ? ': reads Serbian in Latin script' : ''}` : 'No voice installed: listening exercises are replaced'}</small></span><button class="btn light" data-say-test="${id}" ${v ? '' : 'disabled'}>Test</button></div>`; }).join('');
   return `<div class="page narrow"><header class="page-h"><div><h1>Settings</h1></div></header>
     <section class="set-group"><h2>Lessons</h2>
       <div class="row-set"><span><b>Daily goal</b></span><select id="set-goal" aria-label="Daily goal">${[10, 20, 30, 50].map(g => `<option value="${g}" ${st.goal === g ? 'selected' : ''}>${g} XP</option>`).join('')}</select></div>
@@ -1786,7 +1829,7 @@ function viewSettings() {
       <h3 class="src-h">${esc(C().name)} sources</h3>${srcList(SOURCES[C().id] || [])}
       <h3 class="src-h">Method</h3>${srcList(SOURCES.all)}
     </section>
-    <p class="muted small center">OpenLingo · free and open language courses · ${ORDER.map(id => COURSES[id].words.length).reduce((a, b) => a + b)} words, ${ORDER.map(id => COURSES[id].sents.length).reduce((a, b) => a + b)} sentences</p></div>`;
+    <p class="muted small center">OpenLingo · free and open language courses · ${ORDER.length} courses, A1 to C2 · ${esc(C().name)}: ${C().words.length} words, ${C().sents.length} sentences</p></div>`;
 }
 
 // ---------- sheets, menus, toasts
@@ -1851,7 +1894,7 @@ function courseMenu() {
   const m = document.createElement('div');
   m.id = 'menu'; m.className = 'menu';
   m.style.top = `${b.bottom + 8}px`; m.style.left = `${Math.max(8, b.left)}px`;
-  m.innerHTML = ORDER.map(id => { const c = COURSES[id]; return `<button data-course="${id}" class="${id === S.course ? 'on' : ''}">${FLAG[id]}<span><b>${esc(c.name)}</b><small>${Math.round(courseProgress(c) * 100)}% complete</small></span></button>`; }).join('');
+  m.innerHTML = ORDER.map(id => { const c = courseOf(id); return `<button data-course="${id}" class="${id === S.course ? 'on' : ''}">${FLAG[id]}<span><b>${esc(c.name)}</b><small>${Math.round(courseProgress(c) * 100)}% complete</small></span></button>`; }).join('');
   document.body.appendChild(m);
   m.querySelector('button').focus();
 }
@@ -1884,7 +1927,9 @@ document.addEventListener('click', ev => {
   if (!t) return;
   const d = t.dataset;
   if (d.say !== undefined) return void speak(d.say);
-  if (d.sayTest) { const c = COURSES[d.sayTest]; return void speak(c.units[0].lessons[0].words[0].t, false, c); }
+  if (d.sayTest) { const c = META[d.sayTest]; return void speak(c.sample, false, c); }
+  if (d.retryCourse !== undefined) return void render();
+  if (d.coursePick !== undefined) { S.course = null; save(); render(); return; }
   if (d.course) { S.course = d.course; save(); $('#menu')?.remove(); view = 'learn'; render.scrolled = false; if (location.hash !== '#learn') location.hash = 'learn'; render(); return; }
   if (d.goal) { S.settings.goal = +d.goal; save(); render(); return; }
   if (d.node) { const [u, l] = d.node.split('.').map(Number); return openNode(u, l); }
@@ -1979,5 +2024,5 @@ setInterval(() => { if (!sess && view === 'learn' && S.course && !$('#sheet')) {
 
 route();
 // test hook (used by the automated checks in tests/)
-window.__OL = { checkTarget, audioPlan, buildGrammar, buildConj, get au() { return au; }, S: () => S, sanitize, normEn, checkEn, wordAccepts, translit, SR_LAT, RU_LAT, UK_LAT, COURSES, startSession, get sess() { return sess; }, grade };
+window.__OL = { checkTarget, audioPlan, buildGrammar, buildConj, get au() { return au; }, S: () => S, sanitize, normEn, checkEn, wordAccepts, translit, SR_LAT, RU_LAT, UK_LAT, COURSES, startSession, get sess() { return sess; }, grade, loadCourse, META };
 }

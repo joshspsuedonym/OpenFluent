@@ -4,8 +4,6 @@
 {
 'use strict';
 
-const COURSES = window.OL_COURSES;
-
 const PUNCT = /[.,!?;:«»"“”„…()¿¡，。？！、：；—–]/g;
 
 // ---------- transliteration
@@ -69,15 +67,9 @@ function lev(a, b) {
   return d[m][n];
 }
 // Every English word the courses use, so that a slip into another real word ("could" for "would") isn't forgiven as a typo.
+// The list is js/en-words.js, made from all seven courses by `npm run words`, so it is the same whichever course is loaded.
 let enWords;
-function isEnWord(w) {
-  if (!enWords) {
-    enWords = new Set();
-    const add = t => readings(t).forEach(r => r.split(' ').forEach(x => enWords.add(x)));
-    Object.values(COURSES).forEach(c => { c.sents.forEach(x => [x.e, ...x.a].forEach(add)); c.words.forEach(x => [x.e, ...x.a].forEach(add)); });
-  }
-  return enWords.has(w);
-}
+const isEnWord = w => (enWords ||= new Set(String(window.OL_EN_WORDS || '').split(/\s+/).filter(Boolean))).has(w);
 // Words may differ by one letter only when both are 5+ letters long, so "he"/"she" are never confused.
 function typoMatch(a, b) {
   const A = a.split(' '), B = b.split(' ');

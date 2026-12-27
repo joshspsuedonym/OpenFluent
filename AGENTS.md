@@ -8,7 +8,9 @@ OpenLingo is a free language-learning web app: Serbian (Cyrillic), Russian, Mand
 
 | Path | What it is |
 |---|---|
-| `index.html` | Loads every script in order. New course files must be added here **and** to `sw.js`. |
+| `index.html` | Loads the app's scripts in order. Course files are **not** listed here: they load when a course is opened. |
+| `js/courses.js` | The course list: name, colour, voices and size of each course, and its files in loading order. New course files go here **and** in `sw.js`. |
+| `js/en-words.js` | Every English word the courses use, for answer checking. Made by `npm run words`; don't edit by hand. |
 | `js/check.js` | Answer checking: transliteration, English answers and target-language answers. No page state; loaded before `app.js`. |
 | `js/review.js` | Review scheduling: when a word or sentence comes back. No page state; loaded before `app.js`. |
 | `js/app.js` | The rest of the app: path, lessons, exercises, practice modes, reading, listening, settings. |
@@ -19,7 +21,9 @@ OpenLingo is a free language-learning web app: Serbian (Cyrillic), Russian, Mand
 | `js/courses/<lang>-read*.js` | Reading texts. |
 | `sw.js` | Offline cache. Bump `V` when you change cached files' meaning; list every new file in `FILES`. |
 | `tests/validate.mjs` | Data checker. Must report **0 errors, 0 warnings**. |
-| `tests/unit.mjs` | Answer checking and progress sanitizing, run on the real app code in Node. Fast; no browser. |
+| `tests/unit.mjs` | Answer checking, review scheduling and progress sanitizing, run on the real app code in Node. Fast; no browser. |
+| `tests/load-app.mjs` | Loads the app and all seven courses in Node, for `unit.mjs`, `validate.mjs` and `npm run words`. |
+| `tests/en-words.mjs` | Writes `js/en-words.js` (`npm run words`). |
 | `tests/e2e.mjs` | Plays every lesson, checkpoint and story of every course in a browser. Slow (several minutes). |
 | `tests/modes.mjs` | Practice, reading, listening, packs and grammar in a browser. |
 
@@ -49,7 +53,8 @@ COURSE=es UNITS=1-20 node tests/e2e.mjs   # one part; run several at once to sav
 - **Chinese:** tone-marked pinyin, one syllable group per token, no Latin letters inside hanzi tokens.
 - **Serbian is Cyrillic and Serbian-standard (ekavian):** `карта` not `билет`, `хлеб` not `хљеб`, `воз` not `влак`.
 - **Language quality:** write what a native speaker would actually say, not a word-for-word translation. Content has had only AI proofreading; corrections from native speakers are the most valuable change.
-- New course file → add to `index.html`, `sw.js` `FILES`, and the file list in `tests/validate.mjs`.
+- New course file → add it to its course's `files` in `js/courses.js` and to `sw.js` `FILES`. Never add a course file to `index.html`.
+- Changed English text in a course (answers, alternatives, words) → run `npm run words` and commit `js/en-words.js`. `npm test` says when it is out of date.
 
 ## Rules for every change
 
