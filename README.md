@@ -115,7 +115,7 @@ No native speaker has reviewed the content yet (see the warning at the top). An 
 
 ## Development
 ```sh
-npm test          # validate the course data
+npm test          # validate the course data and check answer grading (no browser needed)
 npm run e2e       # play through every course in a browser (needs `npm install` first)
 npm run modes     # play every grammar topic and practice mode in a browser
 ```
@@ -128,7 +128,7 @@ Corrections from native speakers are especially welcome.
 - `js/app.js`: the app; `css/style.css`: styles; `css/fonts.css` + `fonts/`: the bundled Rubik font
 - `sw.js`: the service worker that caches the app for offline use; `manifest.webmanifest` + `icons/`: install icons and the link preview image
 - `js/grammar.js`: grammar topics, drills and verb tables; `js/grammar-es.js`, `js/grammar-pl.js` and `js/grammar-uk.js` hold the Spanish, Polish and Ukrainian ones
-- `tests/validate.mjs`: checks course and grammar data; `tests/e2e.mjs`: browser playthrough;
+- `tests/validate.mjs`: checks course and grammar data; `tests/unit.mjs`: answer checking and progress sanitizing in Node; `tests/e2e.mjs`: browser playthrough;
   `tests/modes.mjs`: grammar and practice modes
 
 ## License

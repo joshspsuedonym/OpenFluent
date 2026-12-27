@@ -6,7 +6,7 @@
   "license": "MIT",
   "type": "module",
   "scripts": {
-    "test": "node tests/validate.mjs",
+    "test": "node tests/validate.mjs && node tests/unit.mjs",
     "e2e": "node tests/e2e.mjs",
     "modes": "node tests/modes.mjs"
   },
