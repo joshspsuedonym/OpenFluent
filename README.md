@@ -1,8 +1,8 @@
 # OpenFluent
 
-**Use it online:** https://joshspsuedonym.github.io/openlingo/
+**Use it online:** https://joshspsuedonym.github.io/openfluent/
 
-[![Screenshot of OpenFluent](.github/screenshot.png)](https://joshspsuedonym.github.io/openlingo/)
+[![Screenshot of OpenFluent](.github/screenshot.png)](https://joshspsuedonym.github.io/openfluent/)
 
 Free, offline language courses for **Serbian**, **Russian**, **Mandarin Chinese**, **French**, **Spanish**, **Polish** and **Ukrainian**.
 
