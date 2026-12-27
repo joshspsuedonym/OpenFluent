@@ -25,7 +25,9 @@ jobs:
             echo "::error::The wiki has no pages yet. Save any first page at $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/wiki, then run this again."
             exit 1
           fi
-          rsync -a --delete --exclude .git wiki/ "$RUNNER_TEMP/wiki/"
+          git -C "$RUNNER_TEMP/wiki" rm -rqf .
+          mkdir -p "$RUNNER_TEMP/wiki"
+          cp -R wiki/. "$RUNNER_TEMP/wiki/"
           cd "$RUNNER_TEMP/wiki"
           git add -A
           if git diff --cached --quiet; then echo "Nothing changed."; exit 0; fi
