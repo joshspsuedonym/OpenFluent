@@ -9,7 +9,7 @@ const INT = [0, 1, 2, 4, 8, 16, 32];           // spaced-repetition intervals in
 const KEY = 'openlingo.v1';
 
 // answer checking lives in js/check.js
-const { PUNCT, SR_LAT, RU_LAT, UK_LAT, LAT, translit, numWords, readings, normEn, lev, checkEn, hasSounds, TYPES_PAST, bare, looseT, nearWords } = window.OL_CHECK;
+const { PUNCT, SR_LAT, RU_LAT, UK_LAT, LAT, translit, normEn, lev, checkEn, hasSounds, TYPES_PAST, bare, looseT } = window.OL_CHECK;
 const checkTarget = (c, text, answers, item, strict) => window.OL_CHECK.checkTarget(c, text, answers, item, strict, t => show(t, c));
 
 // ---------- small helpers

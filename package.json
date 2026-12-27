@@ -7,10 +7,14 @@
   "type": "module",
   "scripts": {
     "test": "node tests/validate.mjs && node tests/unit.mjs",
+    "lint": "eslint .",
     "e2e": "node tests/e2e.mjs",
     "modes": "node tests/modes.mjs"
   },
   "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.17.0",
+    "globals": "^17.15.1",
     "playwright": "^1.66.1"
   },
   "engines": {

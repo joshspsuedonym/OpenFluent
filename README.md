@@ -116,6 +116,7 @@ No native speaker has reviewed the content yet (see the warning at the top). An 
 ## Development
 ```sh
 npm test          # validate the course data and check answer grading (no browser needed)
+npm run lint      # check the code with ESLint (needs `npm install` first)
 npm run e2e       # play through every course in a browser (needs `npm install` first)
 npm run modes     # play every grammar topic and practice mode in a browser
 ```

@@ -9,6 +9,7 @@ No build step. Open `index.html` in a browser.
 
 ```sh
 npm test                 # check the course data and answer grading (Node 18+, no install needed)
+npm run lint             # check the code with ESLint (Node 20+, after npm install)
 npm install              # only needed for the browser test
 npx playwright install chromium
 npm run e2e              # play every lesson, story and checkpoint in a real browser

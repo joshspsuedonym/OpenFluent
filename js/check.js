@@ -216,6 +216,7 @@ function checkTarget(c, text, answers, item, strict, show = t => String(t).repla
       }
       return JSON.stringify(out);
     };
+    // eslint-disable-next-line no-misleading-character-class -- each tone mark is matched on its own, after NFD
     const toned = /[0-9\u0304\u0301\u030c\u0300]/.test(text.normalize('NFD'));
     if (toned && tones(text) !== tones(want)) return { ok: true, note: 'Check the tones:', fix: want };
     // a neutral tone has no mark to add: ba, ma
