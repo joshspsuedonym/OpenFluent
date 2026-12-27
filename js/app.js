@@ -33,10 +33,12 @@ const translit = (s, map) => String(s).replace(/[Ѐ-ӿ]/g, ch => {
 // ---------- English answer checking
 const ONES = 'zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen'.split(' ');
 const TENS = 'zero ten twenty thirty forty fifty sixty seventy eighty ninety'.split(' ');
-function numWords(n) {                         // 0–999; larger numbers stay as digits
+function numWords(n) {                         // 0–999,999,999, so "2000" and "two thousand" match
   if (n < 20) return ONES[n];
   if (n < 100) return TENS[n / 10 | 0] + (n % 10 ? ' ' + ONES[n % 10] : '');
-  return ONES[n / 100 | 0] + ' hundred' + (n % 100 ? ' ' + numWords(n % 100) : '');
+  if (n < 1000) return ONES[n / 100 | 0] + ' hundred' + (n % 100 ? ' ' + numWords(n % 100) : '');
+  const [big, name] = n < 1e6 ? [1e3, 'thousand'] : [1e6, 'million'];
+  return numWords(Math.floor(n / big)) + ' ' + name + (n % big ? ' ' + numWords(n % big) : '');
 }
 // British and American spellings, and pairs that always mean the same, count as one word.
 const SAME = { mum: 'mom', mums: 'moms', okay: 'ok', tv: 'television', grey: 'gray', cheque: 'check', cheques: 'checks', programme: 'program', programmes: 'programs', licence: 'license', defence: 'defense', offence: 'offense', practise: 'practice', practised: 'practiced', practising: 'practicing', catalogue: 'catalog', jewellery: 'jewelry', tyre: 'tire', tyres: 'tires', pyjamas: 'pajamas', sceptical: 'skeptical', sceptic: 'skeptic', ageing: 'aging', enrol: 'enroll', fulfil: 'fulfill', judgement: 'judgment', learnt: 'learned', burnt: 'burned', dreamt: 'dreamed', spelt: 'spelled', spoilt: 'spoiled', whilst: 'while', towards: 'toward', alright: 'all right', everybody: 'everyone', somebody: 'someone', anybody: 'anyone', nobody: 'no one' };
@@ -63,7 +65,7 @@ function readings(s) {
     else if ((m = /^(\w+)'d$/.exec(w))) v = [m[1] + ' would', m[1] + ' had'];
     else if ((m = /^(he|she|it|that|there|here|what|where|who|when|how|why|everything|everyone|someone|nothing)'s$/.exec(w))) v = [m[1] + ' is', m[1] + ' has'];
     else if ((m = /^(\w+)'s$/.exec(w))) v = [m[1] + 's', m[1] + ' is', m[1] + ' has'];
-    else v = [/^\d{1,3}$/.test(w) ? numWords(+w) : sameWord(w.replace(/'/g, ''))];
+    else v = [/^\d{1,9}$/.test(w) ? numWords(+w) : sameWord(w.replace(/'/g, ''))];
     if (out.length * v.length > 64) v = v.slice(0, 1);
     out = out.flatMap(x => v.map(y => x ? x + ' ' + y : y));
   }
