@@ -59,7 +59,7 @@ or computer (Add to Home Screen in Safari, Install in Chrome or Edge).
 - Hover hints on every word of a sentence, and pronunciation help
   (pinyin, Russian and Ukrainian transliteration, Serbian Cyrillic/Latin switch)
 - Hearts, XP, daily goal, streak, achievements, weekly chart
-- Spaced-repetition review of words and sentences (Leitner boxes), with a "weakest words" list
+- Spaced-repetition review of words and sentences, with a "weakest words" list: gaps grow faster for items you rate Easy and more slowly for items you miss
 - Alphabet drills (Serbian Cyrillic, Russian, Ukrainian), tone training (Chinese), and French, Spanish and Polish sound guides
   with spelling-pattern and "which word do you hear" drills
 - Mistakes come back at the end of a lesson; typos in longer words are forgiven;
@@ -126,7 +126,7 @@ Corrections from native speakers are especially welcome.
 ## Files
 - `js/courses/sr.js` + `sr-ext.js`, `ru.js` + `ru-ext.js`, `zh.js` + `zh-ext.js`, `fr.js`, `es.js`, then `*-a2.js`, `*-b1.js`, `*-b2.js`, `*-c1.js`, the reading texts in `*-read.js`, `*-read2.js` and `*-read3.js`, and the word packs in `*-words.js`: course content
   (the `-ext` files add lessons 3, units 7–10 and stories; new lessons are appended so saved progress stays valid)
-- `js/app.js`: the app; `js/check.js`: answer checking; `css/style.css`: styles; `css/fonts.css` + `fonts/`: the bundled Rubik font
+- `js/app.js`: the app; `js/check.js`: answer checking; `js/review.js`: review scheduling; `css/style.css`: styles; `css/fonts.css` + `fonts/`: the bundled Rubik font
 - `sw.js`: the service worker that caches the app for offline use; `manifest.webmanifest` + `icons/`: install icons and the link preview image
 - `js/grammar.js`: grammar topics, drills and verb tables; `js/grammar-es.js`, `js/grammar-pl.js` and `js/grammar-uk.js` hold the Spanish, Polish and Ukrainian ones
 - `tests/validate.mjs`: checks course and grammar data; `tests/unit.mjs`: answer checking and progress sanitizing in Node; `tests/e2e.mjs`: browser playthrough;

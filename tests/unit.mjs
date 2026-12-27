@@ -1,4 +1,4 @@
-// Fast checks of the app's logic that need no browser: English and target-language answer checking, and progress sanitizing.
+// Fast checks of the app's logic that need no browser: English and target-language answer checking, review scheduling, and progress sanitizing.
 // Run: node tests/unit.mjs (part of npm test). It loads every script from index.html in Node, with a stand-in
 // for the page, so the checks use the real app code and course data.
 import fs from 'node:fs';
@@ -94,6 +94,51 @@ const zh = COURSES.zh, ni = { pins: ['nǐ', 'hǎo'] };
 const ZH = [['你好', 'ok'], ['他好', 'no'], ['nǐ hǎo', 'ok'], ['ni hao', 'note'], ['ni3 hao2', 'note'], ['ni hao ma', 'no']];
 for (const [typed, exp] of ZH) { const got = kind(checkTarget(zh, typed, ['你好！'], ni)); if (got !== exp) fail(`checkTarget(zh, ${JSON.stringify(typed)}) gave ${got}, expected ${exp}`); }
 console.log(`target answer checks: ${TG.length + ZH.length}`);
+
+// Review scheduling (js/review.js). rand 0.5 means no spread.
+const R = win.OL_REVIEW, DAYMS = 864e5, T0 = Date.UTC(2026, 0, 1), mid = () => 0.5;
+const days = r => Math.round((r.due - T0) / DAYMS * 100) / 100;
+let rv = 0;
+const want = (what, ok) => { rv++; if (!ok) fail('review scheduling: ' + what); };
+{ // right every time: 1, 2, 4, 8, 16, 32 days as before, then longer gaps up to 180
+  let r, gaps = [];
+  for (let k = 0; k < 10; k++) { r = R.next(r, 1, T0, mid); gaps.push(days(r)); }
+  want('gaps when always right ' + gaps, gaps.join() === '1,2,4,8,16,32,64,128,180,180');
+  want('box stops at 6', r.b === 6);
+}
+want('progress saved before e and i keeps its schedule', (r => r.b === 5 && days(r) === 16)(R.next({ b: 4, due: 0, n: 4, w: 0 }, 1, T0, mid)));
+{ // a miss: back two boxes, due now, slower growth afterwards; a second miss before a right answer costs nothing more
+  const m = R.next({ b: 4, due: 0, n: 4, w: 0, e: 2, i: 8 }, 0, T0, mid);
+  want('miss moves back two boxes', m.b === 2 && m.w === 1 && m.due === T0 && m.i === 0);
+  want('miss lowers e', Math.abs(m.e - 1.8) < 1e-9);
+  const m2 = R.next(m, 0, T0, mid);
+  want('second miss in a row keeps e', Math.abs(m2.e - 1.8) < 1e-9 && m2.b === 1);
+  const a = R.next(R.next(m, 1, T0, mid), 1, T0, mid);
+  want('after a miss the gap grows more slowly', a.b === 4 && days(a) === 7);
+  want('a new item missed goes to box 1', (x => x.b === 1 && x.due === T0 && x.e === undefined)(R.next(undefined, 0, T0, mid)));
+  let low = { b: 3, due: 0, n: 0, w: 0, e: 1.35, i: 4 };
+  want('e never drops below 1.3', Math.abs(R.next(low, 0, T0, mid).e - 1.3) < 1e-9);
+}
+{ // Easy: two boxes up, as before, and faster growth afterwards
+  const e1 = R.next(undefined, 2, T0, mid);
+  want('Easy on a new item', e1.b === 2 && days(e1) === 2 && Math.abs(e1.e - 2.15) < 1e-9);
+  want('Easy from box 4', (x => x.b === 6 && days(x) === 32)(R.next({ b: 4, due: 0, n: 4, w: 0, i: 8 }, 2, T0, mid)));
+  want('e never goes above 3', R.next({ b: 2, due: 0, n: 0, w: 0, e: 2.95 }, 2, T0, mid).e === 3);
+}
+{ // spread: gaps of 4+ days move by up to 10% either way, shorter gaps not at all
+  const r8 = { b: 3, due: 0, n: 3, w: 0, i: 4 };
+  want('spread down', days(R.next(r8, 1, T0, () => 0)) === 7.2);
+  want('spread up', days(R.next(r8, 1, T0, () => 1)) === 8.8);
+  want('short gaps are not spread', days(R.next({ b: 1, due: 0, n: 1, w: 0 }, 1, T0, () => 0)) === 2);
+  want('stored gap is not spread', R.next(r8, 1, T0, () => 0).i === 8);
+}
+want('overdue after one more gap', !R.overdue({ b: 4, due: T0, i: 8 }, T0 + 7 * DAYMS) && R.overdue({ b: 4, due: T0, i: 8 }, T0 + 9 * DAYMS) && R.overdue({ b: 4, due: T0 }, T0 + 9 * DAYMS));
+{ // progress restore keeps e and i only in range
+  const z = sanitize({ c: { sr: { srs: { 'w:a': { b: 3, due: 1, n: 1, w: 0, e: 9, i: -4 }, 'w:b': { b: 2, due: 1, n: 1, w: 0 }, 'w:c': { b: 2, due: 1, e: 'x', i: 9999 } } } } }).c.sr.srs;
+  want('restore clamps e and i', z['w:a'].e === 3 && z['w:a'].i === 0 && z['w:c'].i === 180 && z['w:c'].e === undefined);
+  want('restore leaves old records without e and i', z['w:b'].e === undefined && z['w:b'].i === undefined);
+}
+console.log(`review scheduling checks: ${rv}`);
 
 // progress restore must ignore anything that isn't valid progress
 const x = sanitize({ course: 'xx', settings: { goal: '<img src=x onerror=alert(1)>', rate: 'fast', sound: 'yes' }, hearts: 99, xp: -5, last: '<b>', days: { '2026-01-01': 10, evil: 5 }, ach: { first: '2026-01-01', __proto__: { polluted: 1 } }, c: { sr: { les: { '0.0': 7, bad: 1 }, acc: { 's:0.0.0': ['ok', 5] } }, evil: {} } });
