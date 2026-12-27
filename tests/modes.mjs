@@ -174,7 +174,8 @@ for (const cid of RUN) {
   if (Object.keys(st || {}).length !== topics.length) errors.push(cid + ' grammar topics not all marked done');
 }
 
-// target-language answer checking
+// target-language answer checking, across courses: load the ones not opened above
+await page.evaluate(ids => Promise.all(ids.map(id => window.__OL.loadCourse(id))), ALL);
 const checks = await page.evaluate(() => {
   const { checkTarget, COURSES } = window.__OL;
   const zhItem = { pins: ['wǒ', 'shì', 'xuésheng'] };
