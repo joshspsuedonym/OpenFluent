@@ -1,11 +1,11 @@
-// OpenLingo app engine. Plain script, no build step. Progress is kept in localStorage.
+// OpenFluent app engine. Plain script, no build step. Progress is kept in localStorage.
 {
 'use strict';
 
 const COURSES = window.OL_COURSES, META = window.OL_MANIFEST;   // META: js/courses.js, known before a course loads
 const ORDER = ['sr', 'ru', 'zh', 'fr', 'es', 'pl', 'uk'];
 const HEART_MS = 30 * 60 * 1000, MAXH = 5;
-const KEY = 'openlingo.v1';
+const KEY = 'openlingo.v1';   // the app's old name. Don't rename: saved progress is stored under it
 
 // answer checking lives in js/check.js
 const { PUNCT, SR_LAT, RU_LAT, UK_LAT, LAT, translit, normEn, lev, checkEn, hasSounds, TYPES_PAST, bare, looseT } = window.OL_CHECK;
@@ -1514,7 +1514,7 @@ function render() {
   app.innerHTML = `
     <header class="top">
       <div class="top-in">
-        <a class="logo" href="#learn" aria-label="OpenLingo home">${I.fish}<span>OpenLingo</span></a>
+        <a class="logo" href="#learn" aria-label="OpenFluent home">${I.fish}<span>OpenFluent</span></a>
         <button class="course-btn" id="course-btn" aria-haspopup="true" aria-label="Change course">${FLAG[c.id]}<span>${esc(c.name)}</span>${I.chev}</button>
         <div class="stats">
           <span class="stat streak ${S.last === dayKey() ? 'on' : ''}" title="Day streak">${I.flame}<b>${curStreak()}</b></span>
@@ -1534,7 +1534,7 @@ const lettersLabel = c => c.id === 'zh' ? 'Tones' : hasSounds(c) ? 'Sounds' : 'L
 function viewWelcome() {
   return `<div class="welcome">
     <div class="wel-hero">
-      <div class="logo big">${I.fish}<span>OpenLingo</span></div>
+      <div class="logo big">${I.fish}<span>OpenFluent</span></div>
       <h1>Learn Serbian, Russian, Chinese, French, Spanish, Polish or Ukrainian, a few minutes a day.</h1>
       <p>Free, open and without an account. Pick a language and start.</p>
     </div>
@@ -1837,24 +1837,24 @@ function viewSettings() {
     <section class="set-group"><h2>Audio</h2>
       <div class="row-set"><span><b>Speech speed</b></span><select id="set-rate" aria-label="Speech speed">${[[0.7, 'Slow'], [0.9, 'Normal'], [1, 'Fast']].map(([r, n]) => `<option value="${r}" ${st.rate === r ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
       ${voiceRows}
-      <p class="muted small">Voices come from your system. On a Mac: System Settings › Accessibility › Spoken Content › System voice › Manage Voices, then add Russian, Chinese (China mainland), French, Spanish (Mexico), Polish, Ukrainian and Serbian or Croatian. Reload OpenLingo afterwards.</p>
+      <p class="muted small">Voices come from your system. On a Mac: System Settings › Accessibility › Spoken Content › System voice › Manage Voices, then add Russian, Chinese (China mainland), French, Spanish (Mexico), Polish, Ukrainian and Serbian or Croatian. Reload OpenFluent afterwards.</p>
     </section>
     <section class="set-group"><h2>Your data</h2>
       <p class="muted small">Your progress is only in this browser, so clearing its data erases it. Save a backup now and then.</p>
       <div class="end-btns left"><button class="btn primary" id="data-save">Save a backup file</button><button class="btn light" id="data-open">Open a progress file</button><input type="file" id="data-file" accept=".json,application/json" aria-label="Backup file" hidden></div>
       <p class="small"><b>Use another device</b></p>
-      <p class="muted small">Send your progress with your device's share menu (AirDrop, Messages, email), then open the file in OpenLingo on the other device, with Open a progress file or by dragging it onto the page. You can combine it with what is there, so you can go back and forth between devices.</p>
+      <p class="muted small">Send your progress with your device's share menu (AirDrop, Messages, email), then open the file in OpenFluent on the other device, with Open a progress file or by dragging it onto the page. You can combine it with what is there, so you can go back and forth between devices.</p>
       <div class="end-btns left"><button class="btn primary" id="data-send">Send to another device</button></div>
       <p class="muted small">You can also copy your progress as text and paste it in the other browser.</p>
       <textarea id="data-box" rows="3" placeholder="Paste a progress copy here" aria-label="Progress data"></textarea>
       <div class="end-btns left"><button class="btn light" id="data-copy">Copy my progress</button><button class="btn light" id="data-load">Restore from box</button><button class="btn ghost danger-text" id="data-reset">Reset all progress</button></div>
     </section>
     <section class="set-group"><h2>How the courses are built</h2>
-      <p class="muted small">Each course has sixty units. Units 1–10 cover the CEFR A1 topics: introductions, family, food, numbers and time, the city, daily life, shopping, home and routine, weather and hobbies, and the past and future. Units 11–20 cover A2: health, travel, work, services, cooking, feelings and opinions, comparisons, nature, technology and the news, and life stories. Units 21–30 cover B1: housing, education, complaints, relationships, culture, community, money, dreams, telling stories and giving advice. Units 31–40 cover B2: careers, the media, science and health, climate and energy, society, rights and justice, the economy, arts and criticism, history and identity, and debate. Units 41–50 cover C1: leadership, persuasion, law and official language, the mind, international relations, technology and ethics, language and literature, medicine and bioethics, cities and architecture, and values and ideas. Units 51–60 cover C2: nuance and irony, academic writing, negotiation and diplomacy, the courtroom, science and knowledge, proverbs and idioms (chengyu in Chinese), everyday slang, poetry and style, memory and legacy, and fine distinctions between near-synonyms and registers. Grammar is introduced in the order used by the syllabi below. Review uses spaced retrieval: items you miss come back the same day, and items you know return after 1, 2 and 4 days, then after gaps that keep growing (8, 16, 32 days and more) for items you always get right, and more slowly for items you have missed. OpenLingo is vibe-coded: the app and all course content were written with an AI model (Claude), and no native speaker has checked them yet, so mistakes are likely. Please <a href="https://github.com/joshspsuedonym/openlingo/issues" target="_blank" rel="noopener">report anything that looks wrong</a>.</p>
+      <p class="muted small">Each course has sixty units. Units 1–10 cover the CEFR A1 topics: introductions, family, food, numbers and time, the city, daily life, shopping, home and routine, weather and hobbies, and the past and future. Units 11–20 cover A2: health, travel, work, services, cooking, feelings and opinions, comparisons, nature, technology and the news, and life stories. Units 21–30 cover B1: housing, education, complaints, relationships, culture, community, money, dreams, telling stories and giving advice. Units 31–40 cover B2: careers, the media, science and health, climate and energy, society, rights and justice, the economy, arts and criticism, history and identity, and debate. Units 41–50 cover C1: leadership, persuasion, law and official language, the mind, international relations, technology and ethics, language and literature, medicine and bioethics, cities and architecture, and values and ideas. Units 51–60 cover C2: nuance and irony, academic writing, negotiation and diplomacy, the courtroom, science and knowledge, proverbs and idioms (chengyu in Chinese), everyday slang, poetry and style, memory and legacy, and fine distinctions between near-synonyms and registers. Grammar is introduced in the order used by the syllabi below. Review uses spaced retrieval: items you miss come back the same day, and items you know return after 1, 2 and 4 days, then after gaps that keep growing (8, 16, 32 days and more) for items you always get right, and more slowly for items you have missed. OpenFluent is vibe-coded: the app and all course content were written with an AI model (Claude), and no native speaker has checked them yet, so mistakes are likely. Please <a href="https://github.com/joshspsuedonym/openlingo/issues" target="_blank" rel="noopener">report anything that looks wrong</a>.</p>
       <h3 class="src-h">${esc(C().name)} sources</h3>${srcList(SOURCES[C().id] || [])}
       <h3 class="src-h">Method</h3>${srcList(SOURCES.all)}
     </section>
-    <p class="muted small center">OpenLingo · free and open language courses · ${ORDER.length} courses, A1 to C2 · ${esc(C().name)}: ${C().words.length} words, ${C().sents.length} sentences</p></div>`;
+    <p class="muted small center">OpenFluent · free and open language courses · ${ORDER.length} courses, A1 to C2 · ${esc(C().name)}: ${C().words.length} words, ${C().sents.length} sentences</p></div>`;
 }
 
 // ---------- sheets, menus, toasts
@@ -1935,7 +1935,7 @@ function toast(msg) {
 function restore(text) {
   let o;
   try { o = JSON.parse(text); } catch (e) { o = null; }
-  if (!o || typeof o !== 'object' || !o.settings || !o.c) return toast('That does not look like an OpenLingo progress copy.');
+  if (!o || typeof o !== 'object' || !o.settings || !o.c) return toast('That does not look like an OpenFluent progress copy.');
   const next = sanitize(o);
   const done = (n, msg) => { S = n; save(); closeSheet(); render(); toast(msg); };
   if (!S.xp) return done(next, 'Progress restored.');
@@ -1943,19 +1943,19 @@ function restore(text) {
   $('#restore-merge').onclick = ev => { ev.stopPropagation(); done(merge(S, next), 'Progress combined.'); };
   $('#restore-go').onclick = ev => { ev.stopPropagation(); done(next, 'Progress replaced.'); };
 }
-const backupFile = () => new File([JSON.stringify(S)], `openlingo-${dayKey()}.json`, { type: 'application/json' });
+const backupFile = () => new File([JSON.stringify(S)], `openfluent-${dayKey()}.json`, { type: 'application/json' });
 function saveBackup(msg = 'Backup file saved.') {
   const a = document.createElement('a'), url = URL.createObjectURL(backupFile());
-  a.href = url; a.download = `openlingo-${dayKey()}.json`;
+  a.href = url; a.download = `openfluent-${dayKey()}.json`;
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 10000);
   toast(msg);
 }
-// The share menu of the device (AirDrop, Messages, Nearby Share, email…). OpenLingo itself sends nothing anywhere.
+// The share menu of the device (AirDrop, Messages, Nearby Share, email…). OpenFluent itself sends nothing anywhere.
 function sendProgress() {
   const f = backupFile();
   if (!navigator.canShare?.({ files: [f] })) return saveBackup('This browser can\'t share files, so the file was saved instead. Send it to your other device and open it there.');
-  navigator.share({ files: [f], title: 'OpenLingo progress' }).catch(e => { if (e?.name !== 'AbortError') saveBackup('Sharing didn\'t work, so the file was saved instead.'); });
+  navigator.share({ files: [f], title: 'OpenFluent progress' }).catch(e => { if (e?.name !== 'AbortError') saveBackup('Sharing didn\'t work, so the file was saved instead.'); });
 }
 
 // ---------- global events

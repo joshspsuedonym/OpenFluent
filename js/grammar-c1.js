@@ -1,4 +1,4 @@
-// OpenLingo grammar, part 4: C1 and C2 topics with drills. Same formats as grammar.js; loads after grammar-b2.js.
+// OpenFluent grammar, part 4: C1 and C2 topics with drills. Same formats as grammar.js; loads after grammar-b2.js.
 // Topic ids never change: progress refers to them.
 (() => {
 const G = window.OL_GRAMMAR;

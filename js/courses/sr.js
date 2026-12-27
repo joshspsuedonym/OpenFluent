@@ -1,4 +1,4 @@
-// OpenLingo: Serbian course (ekavian standard, written in Cyrillic; Latin is generated automatically).
+// OpenFluent: Serbian course (ekavian standard, written in Cyrillic; Latin is generated automatically).
 // Word:     [target, english, ...accepted alternatives]
 // Sentence: [target, english, ...accepted English alternatives, '=alternative Serbian word order']
 window.OL_COURSES = window.OL_COURSES || {};

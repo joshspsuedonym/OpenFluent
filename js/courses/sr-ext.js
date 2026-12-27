@@ -1,4 +1,4 @@
-// OpenLingo: Serbian course, part 2. Adds a third lesson to units 1–6, units 7–10, a story for every unit and more hints.
+// OpenFluent: Serbian course, part 2. Adds a third lesson to units 1–6, units 7–10, a story for every unit and more hints.
 // Loaded after sr.js. New lessons are appended so saved progress keeps its ids.
 {
 const C = window.OL_COURSES.sr;

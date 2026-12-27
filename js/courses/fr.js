@@ -1,4 +1,4 @@
-// OpenLingo: French course (European French, CEFR A1 topics following the DELF A1 scope).
+// OpenFluent: French course (European French, CEFR A1 topics following the DELF A1 scope).
 // Word:     [target, english, ...accepted alternatives]
 // Sentence: [target, english, ...accepted English alternatives, '=alternative French word order']
 // Story:    { title, lines: [[speaker, French, English]], q: [[question, [right answer, wrong, wrong]]] }

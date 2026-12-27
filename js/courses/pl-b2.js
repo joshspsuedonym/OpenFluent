@@ -1,4 +1,4 @@
-// OpenLingo: Polish course, part 4 (CEFR B2). Adds units 31–40, each with three lessons, tips and a story.
+// OpenFluent: Polish course, part 4 (CEFR B2). Adds units 31–40, each with three lessons, tips and a story.
 // Same formats as pl.js. Never reorder these units: progress refers to them by position.
 (() => {
 const C = window.OL_COURSES.pl;

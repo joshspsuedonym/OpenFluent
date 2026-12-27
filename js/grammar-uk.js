@@ -1,4 +1,4 @@
-// OpenLingo grammar for Ukrainian: topics with drills (A1 to C2) and verb tables. Same formats as grammar.js; loads after it.
+// OpenFluent grammar for Ukrainian: topics with drills (A1 to C2) and verb tables. Same formats as grammar.js; loads after it.
 // The right answer comes first in every drill. Topic ids never change: progress refers to them.
 window.OL_GRAMMAR.uk = {
   pron: ['я', 'ти', 'він / вона', 'ми', 'ви', 'вони'],

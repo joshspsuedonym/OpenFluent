@@ -1,4 +1,4 @@
-// OpenLingo course list: what the app needs to know about each course before its files are loaded.
+// OpenFluent course list: what the app needs to know about each course before its files are loaded.
 // Plain script, no build step. js/app.js loads a course's files (js/courses/<file>) only when it is opened,
 // so the page starts with one course instead of seven. sw.js still caches every file for offline use.
 //

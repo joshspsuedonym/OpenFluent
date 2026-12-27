@@ -1,4 +1,4 @@
-// OpenLingo: Ukrainian reading texts.
+// OpenFluent: Ukrainian reading texts.
 // Never reorder: progress refers to reading texts by position.
 (() => {
 const C = window.OL_COURSES.uk;

@@ -1,4 +1,4 @@
-// OpenLingo: French course, part 6 (CEFR C2). Adds units 51–60, each with three lessons, tips and a story.
+// OpenFluent: French course, part 6 (CEFR C2). Adds units 51–60, each with three lessons, tips and a story.
 // Same formats as fr.js. Never reorder these units: progress refers to them by position.
 (() => {
 const C = window.OL_COURSES.fr;

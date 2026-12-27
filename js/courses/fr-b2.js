@@ -1,4 +1,4 @@
-// OpenLingo: French course, part 4 (CEFR B2). Adds units 31–40, each with three lessons, tips and a longer story.
+// OpenFluent: French course, part 4 (CEFR B2). Adds units 31–40, each with three lessons, tips and a longer story.
 // Same formats as fr.js. Never reorder these units: progress refers to them by position.
 (() => {
 const C = window.OL_COURSES.fr;

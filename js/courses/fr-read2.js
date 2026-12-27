@@ -1,4 +1,4 @@
-// OpenLingo: more French reading texts (A1–B2), appended after fr-read.js.
+// OpenFluent: more French reading texts (A1–B2), appended after fr-read.js.
 // Never reorder: progress refers to reading texts by position.
 (() => {
 const C = window.OL_COURSES.fr;

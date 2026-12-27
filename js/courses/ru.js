@@ -1,4 +1,4 @@
-// OpenLingo: Russian course.
+// OpenFluent: Russian course.
 // Word:     [target, english, ...accepted alternatives]
 // Sentence: [target, english, ...accepted English alternatives, '=alternative Russian word order']
 window.OL_COURSES = window.OL_COURSES || {};

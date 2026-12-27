@@ -1,4 +1,4 @@
-// OpenLingo: Ukrainian course, part 5 (CEFR C1). Adds units 41–50, each with three lessons, tips and a story.
+// OpenFluent: Ukrainian course, part 5 (CEFR C1). Adds units 41–50, each with three lessons, tips and a story.
 // Same formats as uk.js. Never reorder these units: progress refers to them by position.
 (() => {
 const C = window.OL_COURSES.uk;

@@ -1,4 +1,4 @@
-// OpenLingo: Chinese reading texts (A2–B2, about HSK 3–5), shown in Practice → Reading.
+// OpenFluent: Chinese reading texts (A2–B2, about HSK 3–5), shown in Practice → Reading.
 // Lines are [hanzi, pinyin, English]. Each opens when the learner passes the checkpoint of unit u (counted from 0).
 // Never reorder: progress refers to them by position.
 (() => {

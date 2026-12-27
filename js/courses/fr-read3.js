@@ -1,4 +1,4 @@
-// OpenLingo: French reading texts at C1 and C2, appended after fr-read2.js.
+// OpenFluent: French reading texts at C1 and C2, appended after fr-read2.js.
 // Never reorder: progress refers to reading texts by position.
 (() => {
 const C = window.OL_COURSES.fr;

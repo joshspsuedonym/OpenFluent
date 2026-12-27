@@ -1,4 +1,4 @@
-// OpenLingo: Russian course, part 5 (CEFR B2). Adds units 31–40, each with three lessons, tips and a longer story.
+// OpenFluent: Russian course, part 5 (CEFR B2). Adds units 31–40, each with three lessons, tips and a longer story.
 // Same formats as ru.js. Never reorder these units: progress refers to them by position.
 (() => {
 const C = window.OL_COURSES.ru;

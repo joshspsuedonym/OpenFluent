@@ -1,4 +1,4 @@
-// OpenLingo: Serbian reading texts (A2–B2), shown in Practice → Reading.
+// OpenFluent: Serbian reading texts (A2–B2), shown in Practice → Reading.
 // Each opens when the learner passes the checkpoint of unit u (counted from 0). Never reorder: progress refers to them by position.
 (() => {
 const C = window.OL_COURSES.sr;

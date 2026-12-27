@@ -1,4 +1,4 @@
-// OpenLingo: Mandarin Chinese course (Simplified characters, Hanyu Pinyin).
+// OpenFluent: Mandarin Chinese course (Simplified characters, Hanyu Pinyin).
 // Word:     [characters, pinyin, english, ...accepted alternatives]
 // Sentence: [words separated by |, pinyin per word separated by |, english, ...accepted alternatives, '=alternative word order']
 // Pinyin follows textbook practice: 不 and 一 are written with their changed tones (不客气 bú kèqi, 一个 yí ge).

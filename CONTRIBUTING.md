@@ -1,4 +1,4 @@
-# Contributing to OpenLingo
+# Contributing to OpenFluent
 
 Thanks for helping. The most valuable contributions are **corrections from native speakers**:
 an unnatural sentence, a wrong translation, a missing accepted answer or a mistake in a grammar tip.

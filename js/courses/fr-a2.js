@@ -1,4 +1,4 @@
-// OpenLingo: French course, part 2 (CEFR A2, following the DELF A2 scope). Adds units 11–20, each with three lessons, tips and a story.
+// OpenFluent: French course, part 2 (CEFR A2, following the DELF A2 scope). Adds units 11–20, each with three lessons, tips and a story.
 // Same formats as fr.js. Straight apostrophes, and a space before ? ! : as in French typography. Never reorder these units.
 (() => {
 const C = window.OL_COURSES.fr;

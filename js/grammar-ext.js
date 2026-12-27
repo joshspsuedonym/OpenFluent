@@ -1,4 +1,4 @@
-// OpenLingo grammar, part 2: A2 and B1 topics with drills. Same formats as grammar.js; loads after it.
+// OpenFluent grammar, part 2: A2 and B1 topics with drills. Same formats as grammar.js; loads after it.
 // Topic ids never change: progress refers to them.
 (() => {
 const G = window.OL_GRAMMAR;
