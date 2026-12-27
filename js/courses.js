@@ -1,0 +1,39 @@
+// OpenLingo course list: what the app needs to know about each course before its files are loaded.
+// Plain script, no build step. js/app.js loads a course's files (js/courses/<file>) only when it is opened,
+// so the page starts with one course instead of seven. sw.js still caches every file for offline use.
+//
+// name, native, color and tts must match the course file; sample is the course's first word (for the
+// voice test in Settings); units and lessons (per unit) are used for progress bars of courses not loaded.
+// files: in loading order. Add a new course file here and to FILES in sw.js. tests/validate.mjs checks both.
+window.OL_COURSES = window.OL_COURSES || {};
+window.OL_MANIFEST = {
+  sr: {
+    name: 'Serbian', native: 'Српски', color: '#1f5fa8', tts: ['sr-RS', 'sr', 'hr-HR', 'hr', 'bs-BA', 'bs'], sample: 'здраво', units: 60, lessons: 3,
+    files: ['sr.js', 'sr-ext.js', 'sr-a2.js', 'sr-b1.js', 'sr-b2.js', 'sr-c1.js', 'sr-c2.js', 'sr-read.js', 'sr-words.js', 'sr-read2.js', 'sr-read3.js'],
+  },
+  ru: {
+    name: 'Russian', native: 'Русский', color: '#1f5fa8', tts: ['ru-RU', 'ru'], sample: 'привет', units: 60, lessons: 3,
+    files: ['ru.js', 'ru-ext.js', 'ru-a2.js', 'ru-b1.js', 'ru-b2.js', 'ru-c1.js', 'ru-c2.js', 'ru-read.js', 'ru-words.js', 'ru-read2.js', 'ru-read3.js'],
+  },
+  zh: {
+    name: 'Chinese', native: '中文', color: '#1f5fa8', tts: ['zh-CN', 'cmn-CN', 'cmn-Hans-CN', 'zh-TW', 'cmn-TW'], sample: '你好', units: 60, lessons: 3,
+    files: ['zh.js', 'zh-ext.js', 'zh-a2.js', 'zh-b1.js', 'zh-b2.js', 'zh-c1.js', 'zh-c2.js', 'zh-read.js', 'zh-words.js', 'zh-read2.js', 'zh-read3.js'],
+  },
+  fr: {
+    name: 'French', native: 'Français', color: '#1f5fa8', tts: ['fr-FR', 'fr-CA', 'fr-BE', 'fr-CH', 'fr'], sample: 'bonjour', units: 60, lessons: 3,
+    files: ['fr.js', 'fr-a2.js', 'fr-b1.js', 'fr-b2.js', 'fr-c1.js', 'fr-c2.js', 'fr-read.js', 'fr-words.js', 'fr-read2.js', 'fr-read3.js'],
+  },
+  es: {
+    name: 'Spanish', native: 'Español', color: '#b45309', tts: ['es-MX', 'es-US', 'es-419', 'es-CO', 'es-AR', 'es-ES', 'es'], sample: 'hola', units: 60, lessons: 3,
+    files: ['es.js', 'es-a2.js', 'es-b1.js', 'es-b2.js', 'es-c1.js', 'es-c2.js', 'es-read.js', 'es-words.js', 'es-read2.js', 'es-read3.js'],
+  },
+  pl: {
+    name: 'Polish', native: 'Polski', color: '#be123c', tts: ['pl-PL', 'pl'], sample: 'cześć', units: 60, lessons: 3,
+    files: ['pl.js', 'pl-a2.js', 'pl-b1.js', 'pl-b2.js', 'pl-c1.js', 'pl-c2.js', 'pl-read.js', 'pl-words.js', 'pl-read2.js', 'pl-read3.js'],
+  },
+  uk: {
+    name: 'Ukrainian', native: 'Українська', color: '#0b6bcb', tts: ['uk-UA', 'uk'], sample: 'привіт', units: 60, lessons: 3,
+    files: ['uk.js', 'uk-a2.js', 'uk-b1.js', 'uk-b2.js', 'uk-c1.js', 'uk-c2.js', 'uk-read.js', 'uk-words.js', 'uk-read2.js', 'uk-read3.js'],
+  },
+};
+for (const [id, m] of Object.entries(window.OL_MANIFEST)) m.id = id;

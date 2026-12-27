@@ -24,7 +24,9 @@ Run `npm test` before every pull request. It must report `0 errors`; please fix 
 ## Where things are
 | Path | What |
 | --- | --- |
-| `sw.js` | Offline cache. If you add a script or stylesheet to `index.html`, add it to `FILES` here too and bump `V` (`npm test` checks the list) |
+| `sw.js` | Offline cache. If you add a script or stylesheet to `index.html`, or a course file to `js/courses.js`, add it to `FILES` here too and bump `V` (`npm test` checks the list) |
+| `js/courses.js` | The course list: each course's name, colour, voices, size and files. A course's files load when it is opened |
+| `js/en-words.js` | Every English word the courses use, for answer checking. After changing English text, run `npm run words` (`npm test` says when it's needed) |
 | `manifest.webmanifest`, `icons/` | App install info, icons and the link preview image |
 | `js/courses/sr.js`, `ru.js`, `zh.js` | Units 1–6, lessons 1–2 of each course |
 | `js/courses/*-ext.js` | Third lessons for units 1–6, units 7–10, and the stories |
@@ -114,5 +116,5 @@ verbs: [['говорити', 'to speak', [6 present forms], [past m, past f, pas
 - Grammar tips are small HTML snippets: only `<h3> <p> <b> <i> <table> <tr> <td>`.
 
 ## Adding a language
-Copy `js/courses/fr.js` as a template, add the script tag in `index.html`, add the course id to
-`ORDER` in `js/app.js` (and a flag in `FLAG`), and add the id to the list in `tests/validate.mjs`.
+Copy `js/courses/fr.js` as a template, add the course and its files to `js/courses.js` and `sw.js`, add the course id to
+`ORDER` in `js/app.js` (and a flag in `FLAG`), add the id to the list in `tests/validate.mjs`, and run `npm run words`.

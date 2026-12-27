@@ -1,28 +1,8 @@
 // Fast checks of the app's logic that need no browser: English and target-language answer checking, review scheduling, and progress sanitizing.
-// Run: node tests/unit.mjs (part of npm test). It loads every script from index.html in Node, with a stand-in
-// for the page, so the checks use the real app code and course data.
-import fs from 'node:fs';
-import vm from 'node:vm';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+// Run: node tests/unit.mjs (part of npm test). tests/load-app.mjs loads the real app code and all seven courses in Node.
+import { loadApp } from './load-app.mjs';
 
-const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
-const scripts = [...fs.readFileSync(path.join(root, 'index.html'), 'utf8').matchAll(/<script src="([^"]+)"/g)].map(m => m[1]);
-// Stands in for the DOM and other browser objects: every property is another stand-in, calls return one,
-// it iterates as empty and turns into ''. Enough for the app to load and render nothing.
-const any = new Proxy(function () {}, {
-  get: (t, k) => k === Symbol.iterator ? function* () {} : k === Symbol.toPrimitive ? () => '' : k === 'then' ? undefined : any,
-  set: () => true, apply: () => any, construct: () => any, has: () => false,
-});
-const store = new Map();
-const win = {
-  document: any, navigator: {}, location: { hash: '', protocol: 'file:' },
-  localStorage: { getItem: k => store.get(k) ?? null, setItem: (k, v) => store.set(k, String(v)), removeItem: k => store.delete(k) },
-  addEventListener() {}, scrollTo() {}, setInterval() {}, setTimeout() {}, clearTimeout() {},
-};
-win.window = win;
-vm.createContext(win);
-for (const f of scripts) vm.runInContext(fs.readFileSync(path.join(root, f), 'utf8'), win, { filename: f });
+const win = loadApp();
 const { checkEn, checkTarget, sanitize, COURSES } = win.__OL;
 let failed = 0;
 const fail = m => { failed++; console.log('FAIL', m); };

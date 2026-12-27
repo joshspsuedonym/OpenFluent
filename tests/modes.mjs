@@ -87,11 +87,20 @@ async function play(tag, wrongAt = -1) {
   throw new Error(tag + ' never ended');
 }
 
+const opened = new Set();
 for (const cid of RUN) {
   await page.evaluate(() => { location.hash = 'learn'; });
   if (await page.$(`.wel-card[data-course="${cid}"]`)) await page.click(`.wel-card[data-course="${cid}"]`);
   else { await page.click('#course-btn'); await page.click(`#menu [data-course="${cid}"]`); }
   await page.waitForSelector('.path');
+  opened.add(cid);
+  { // only the courses opened so far are loaded (js/courses.js)
+    const loaded = await page.$$eval('script[src*="js/courses/"]', els => els.map(e => e.getAttribute('src').replace('js/courses/', '')));
+    const extra = loaded.filter(f => ![...opened].some(id => f === id + '.js' || f.startsWith(id + '-')));
+    if (extra.length) errors.push(`${cid}: files of courses not opened were loaded: ${extra.join(', ')}`);
+    const want = await page.evaluate(id => window.__OL.META[id].files, cid);
+    if (want.some(f => !loaded.includes(f))) errors.push(`${cid}: not every course file was loaded`);
+  }
   // unlock unit 1's conversation as if its lessons were done
   await page.evaluate(id => { const S = window.__OL.S(); S.c[id] ||= { les: {}, cp: {}, srs: {}, acc: {}, xp: 0 }; S.c[id].cp[0] = true; }, cid);
 
@@ -165,7 +174,8 @@ for (const cid of RUN) {
   if (Object.keys(st || {}).length !== topics.length) errors.push(cid + ' grammar topics not all marked done');
 }
 
-// target-language answer checking
+// target-language answer checking, across courses: load the ones not opened above
+await page.evaluate(ids => Promise.all(ids.map(id => window.__OL.loadCourse(id))), ALL);
 const checks = await page.evaluate(() => {
   const { checkTarget, COURSES } = window.__OL;
   const zhItem = { pins: ['wǒ', 'shì', 'xuésheng'] };
