@@ -18,10 +18,13 @@ const PUNCT = /[.,!?;:«»"“”„…()¿¡，。？！、：；—–]/g;
 let errors = 0, warns = 0;
 const err = m => { errors++; console.log('ERROR', m); };
 const warn = m => { warns++; console.log('warn ', m); };
+// a course's script: newer courses say it (script: 'lat' | 'cyr' | 'grk'); the first seven are known
+const scriptOf = (id, c) => c?.script || (id === 'zh' ? 'zh' : ['fr', 'es', 'pl'].includes(id) ? 'lat' : 'cyr');
+const OWN = { cyr: /[Ѐ-ӿ]/, grk: /[Ͱ-Ͽἀ-῿]/ };
 const TONE = /[āáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜ]/g;
 
-for (const id of ['sr', 'ru', 'zh', 'fr', 'es', 'pl', 'uk']) {
-  const c = COURSES[id], zh = id === 'zh', fr = ['fr', 'es', 'pl'].includes(id);     // fr: Latin script (French, Spanish, Polish)
+for (const id of Object.keys(MANIFEST)) {
+  const c = COURSES[id], zh = id === 'zh', fr = scriptOf(id, c) === 'lat', own = OWN[scriptOf(id, c)];     // fr: Latin script
   const words = new Map(), gl = c.gloss;
   const enOf = new Map();
   let nW = 0, nS = 0;
@@ -44,7 +47,7 @@ for (const id of ['sr', 'ru', 'zh', 'fr', 'es', 'pl', 'uk']) {
       st.lines.forEach(x => {
         if (x.length !== (zh ? 4 : 3)) err(`${id} story ${u} line has ${x.length} fields: ${x[1]}`);
         if (zh && /[一-鿿]/.test(x[2])) err(`${id} story ${u} pinyin field holds characters: ${x[2]}`);
-        if (!fr && !zh && !/[Ѐ-ӿ]/.test(x[1])) err(`${id} story ${u} line not Cyrillic: ${x[1]}`);
+        if (own && !own.test(x[1])) err(`${id} story ${u} line not in the course's script: ${x[1]}`);
         if (!/[.!?…]$/.test(x[x.length - 1])) err(`${id} story ${u} English should end with punctuation: ${x[x.length - 1]}`);
       });
       if (!st.q || st.q.length < 2) err(`${id} story ${u} needs at least 2 questions`);
@@ -66,7 +69,7 @@ for (const id of ['sr', 'ru', 'zh', 'fr', 'es', 'pl', 'uk']) {
           const marks = (w[1].match(TONE) || []).length;
           if (marks > syl) err(`${id} ${w[0]} has more tone marks than syllables`);
         } else if (fr) { if (/[Ѐ-ӿ]/.test(w[0]) || /’/.test(w[0])) err(`${id} word ${w[0]} has a bad character`); }
-        else if (!/[Ѐ-ӿ]/.test(w[0])) err(`${id} word ${w[0]} not Cyrillic`);
+        else if (!own.test(w[0]) || /[A-Za-z]/.test(w[0])) err(`${id} word ${w[0]} not in the course's script`);
       });
       L.sents.forEach(s => {
         nS++;
@@ -119,7 +122,7 @@ for (const id of ['sr', 'ru', 'zh', 'fr', 'es', 'pl', 'uk']) {
     rd.lines.forEach(x => {
       if (x.length !== (zh ? 3 : 2)) err(`${id} reading ${i} line has ${x.length} fields: ${x[0]}`);
       if (zh && /[一-鿿]/.test(x[1])) err(`${id} reading ${i} pinyin field holds characters: ${x[1]}`);
-      if (!fr && !zh && (!/[Ѐ-ӿ]/.test(x[0]) || /[A-Za-z]/.test(x[0]))) err(`${id} reading ${i} line not all Cyrillic: ${x[0]}`);
+      if (own && (!own.test(x[0]) || /[A-Za-z]/.test(x[0]))) err(`${id} reading ${i} line not all in the course's script: ${x[0]}`);
       if (fr && /’/.test(x[0])) err(`${id} curly apostrophe in reading: ${x[0]}`);
       if (!/[.!?…,”]$/.test(x[x.length - 1])) err(`${id} reading ${i} English should end with punctuation: ${x[x.length - 1]}`);
       if (!zh) x[0].replace(PUNCT, ' ').split(/\s+/).filter(Boolean).forEach(tok => { rTok++; const k = tok.toLowerCase(); if (gl[k] || wordKeys.has(k) || packKeys.has(k)) rHint++; });
@@ -145,7 +148,7 @@ for (const id of ['sr', 'ru', 'zh', 'fr', 'es', 'pl', 'uk']) {
       en.set(e, w[0]);
       if (zh) { if (/[一-鿿]/.test(w[1]) || !/[一-鿿]/.test(w[0])) err(`${id} pack word ${w[0]} bad shape`); if ((w[1].match(TONE) || []).length > [...w[0]].filter(ch => /[一-鿿]/.test(ch)).length) err(`${id} pack ${w[0]} has more tone marks than syllables`); }
       else if (fr) { if (/[Ѐ-ӿ]/.test(w[0]) || /’/.test(w[0])) err(`${id} pack word ${w[0]} has a bad character`); }
-      else if (!/^[Ѐ-ӿ][Ѐ-ӿ '-]*$/.test(w[0])) err(`${id} pack word ${w[0]} not Cyrillic`);
+      else if (!own.test(w[0]) || /[A-Za-z]/.test(w[0])) err(`${id} pack word ${w[0]} not in the course's script`);
     });
   });
   if (P.length) console.log(`${id}: ${P.length} word packs, ${nP} words`);
@@ -156,10 +159,11 @@ for (const id of ['sr', 'ru', 'zh', 'fr', 'es', 'pl', 'uk']) {
 }
 
 // grammar topics, drills and verb tables
-const LATIN = /[a-zA-Zčćžšđ]/, CYR = /[Ѐ-ӿ]/;
+const LATIN = /[a-zA-Zčćžšđ]/;
 const noHint = t => t.replace(/\([^)]*\)/g, '');      // English hints in brackets are allowed
-for (const id of ['sr', 'ru', 'zh', 'fr', 'es', 'pl', 'uk']) {
-  const G = GRAMMAR?.[id], zh = id === 'zh', fr = id === 'fr', es = id === 'es', pl = id === 'pl', cyr = ['sr', 'ru', 'uk'].includes(id);
+for (const id of Object.keys(MANIFEST)) {
+  const sc = scriptOf(id, COURSES[id]), newer = !!COURSES[id].script;    // newer courses list six past forms, like Spanish
+  const G = GRAMMAR?.[id], zh = id === 'zh', fr = id === 'fr', es = id === 'es' || newer, pl = id === 'pl' || (newer && sc === 'lat'), cyr = sc === 'cyr' || sc === 'grk', OWNS = OWN[sc];
   if (!G) { err(`${id} has no grammar`); continue; }
   const ids = new Set();
   let nd = 0;
@@ -183,7 +187,7 @@ for (const id of ['sr', 'ru', 'zh', 'fr', 'es', 'pl', 'uk']) {
         d[4].forEach((p, i) => { if (/[一-鿿]/.test(p)) err(`${where} option pinyin holds characters: ${p}`); if (!/[一-鿿]/.test(o[i])) err(`${where} option is not Chinese: ${o[i]}`); });
       }
       if (cyr) [noHint(s), ...o].forEach(x => { if (LATIN.test(x)) err(`${where} has Latin letters in "${x}"`); });
-      if (cyr && !CYR.test(noHint(s) + o[0])) err(`${where} is not Cyrillic`);
+      if (cyr && !OWNS.test(noHint(s) + o[0])) err(`${where} is not in the course's script`);
       if ((fr || es || pl) && [s, ...o].some(x => /’/.test(x))) err(`${where} uses a curly apostrophe`);
       if (id === 'sr' && [s, ...o].some(x => /[ыэъёщ]/.test(x))) err(`${where} has Russian-only letters`);
       if (id === 'uk' && [s, ...o].some(x => /[ыэъёјљњћђџ’]/i.test(x))) err(`${where} has a letter Ukrainian does not use`);
@@ -197,6 +201,7 @@ for (const id of ['sr', 'ru', 'zh', 'fr', 'es', 'pl', 'uk']) {
     else if (!Array.isArray(v[3]) || v[3].length !== 3) err(`${id} verb ${v[0]} needs 3 past forms`);
     if (cyr && [v[0], ...v[2], ...v[3]].some(f => LATIN.test(f))) err(`${id} verb ${v[0]} has Latin letters`);
   });
+  if (newer && !G.pastNote) err(`${id} grammar needs a pastNote for the verb tables`);
   if (!zh && (G.pron || []).length !== 6) err(`${id} grammar needs 6 pronouns`);
   console.log(`${id} grammar: ${G.topics.length} topics, ${nd} drills, ${(G.verbs || []).length} verbs`);
 }

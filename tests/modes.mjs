@@ -9,9 +9,9 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const URL = pathToFileURL(path.join(here, '..', 'index.html')).href;
 const SHOTS = path.join(here, 'screenshots');
 fs.mkdirSync(SHOTS, { recursive: true });
-const ALL = ['sr', 'ru', 'zh', 'fr', 'es', 'pl', 'uk'];
+const ALL = Object.keys((() => { const w = {}; new Function('window', fs.readFileSync(path.join(here, '..', 'js/courses.js'), 'utf8'))(w); return w.OL_MANIFEST; })());   // every course in js/courses.js
 const RUN = process.env.COURSE ? process.env.COURSE.split(',') : ALL;       // COURSE=es runs one course
-if (!RUN.every(id => ALL.includes(id))) { console.error('Use COURSE=sr,ru,zh,fr,es,pl,uk'); process.exit(2); }
+if (!RUN.every(id => ALL.includes(id))) { console.error(`Use COURSE=${ALL.join(',')}`); process.exit(2); }
 
 const browser = await chromium.launch(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {});
 const ctx = await browser.newContext({ viewport: { width: 1280, height: 860 }, reducedMotion: 'reduce' });

@@ -5,7 +5,7 @@
 //   A sentence of just '___' means the options are whole sentences ("which is correct?").
 // Verbs (sr, ru): [infinitive, English, [6 present forms: I, you, he/she, we, you pl., they], [past m, past f, past pl]]
 // Verbs (fr): [infinitive, English, [6 present forms], auxiliary 'avoir' | 'être', past participle]
-window.OL_GRAMMAR = {
+window.OL_GRAMMAR = Object.assign(window.OL_GRAMMAR || {}, {
   sr: {
     pron: ['ја', 'ти', 'он / она', 'ми', 'ви', 'они'],
     topics: [
@@ -551,4 +551,4 @@ window.OL_GRAMMAR = {
       ['savoir', 'to know', ['sais', 'sais', 'sait', 'savons', 'savez', 'savent'], 'avoir', 'su'],
     ],
   },
-};
+});

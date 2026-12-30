@@ -11,11 +11,21 @@ const SR_LAT = { а: 'a', б: 'b', в: 'v', г: 'g', д: 'd', ђ: 'đ', е: 'e',
 const RU_LAT = { а: 'a', б: 'b', в: 'v', г: 'g', д: 'd', е: 'e', ё: 'yo', ж: 'zh', з: 'z', и: 'i', й: 'y', к: 'k', л: 'l', м: 'm', н: 'n', о: 'o', п: 'p', р: 'r', с: 's', т: 't', у: 'u', ф: 'f', х: 'kh', ц: 'ts', ч: 'ch', ш: 'sh', щ: 'shch', ъ: 'ʺ', ы: 'y', ь: 'ʹ', э: 'e', ю: 'yu', я: 'ya' };
 const UK_LAT = { ...RU_LAT, г: 'h', ґ: 'g', є: 'ye', и: 'y', і: 'i', ї: 'yi' };
 const LAT = { ru: RU_LAT, uk: UK_LAT };   // courses that show a transliteration
-const translit = (s, map) => String(s).replace(/[Ѐ-ӿ]/g, ch => {
-  const lo = ch.toLowerCase(), m = map[lo];
-  if (m === undefined) return ch;
-  return ch === lo ? m : m.charAt(0).toUpperCase() + m.slice(1);
-});
+// A course in another script can bring its own map as c.lat (Bulgarian, Macedonian, Greek). Serbian has its own Latin.
+const latOf = c => LAT[c.id] || (c.id !== 'sr' && c.lat) || null;
+// Keys of more than one letter (Greek ου, μπ) are replaced first; a letter with an accent falls back to its plain letter.
+const multi = new WeakMap();
+const caseLike = (ch, m) => ch === ch.toLowerCase() ? m : m.charAt(0).toUpperCase() + m.slice(1);
+const translit = (s, map) => {
+  s = String(s);
+  if (!multi.has(map)) { const k = Object.keys(map).filter(x => x.length > 1).sort((a, b) => b.length - a.length); multi.set(map, k.length ? new RegExp(k.join('|'), 'gi') : null); }
+  const re = multi.get(map);
+  if (re) s = s.replace(re, x => caseLike(x, map[x.toLowerCase()]));
+  return s.replace(/[Ѐ-ӿͰ-Ͽἀ-῿]/g, ch => {
+    const lo = ch.toLowerCase(), m = map[lo] ?? map[lo.normalize('NFD')[0]];
+    return m === undefined ? ch : caseLike(ch, m);
+  });
+};
 
 // ---------- English answer checking
 const ONES = 'zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen'.split(' ');
@@ -97,7 +107,7 @@ function checkEn(ans, accepts) {
 }
 
 // ---------- target-language answer checking
-const hasSounds = c => ['fr', 'es', 'pl'].includes(c.id);      // Latin-script courses get a sound guide instead of an alphabet
+const hasSounds = c => ['fr', 'es', 'pl'].includes(c.id) || c.script === 'lat';      // Latin-script courses get a sound guide instead of an alphabet
 const TYPES_PAST = ['es', 'pl', 'uk'];   // courses whose verb practice also types past forms
 const bare = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/dj/g, 'd').replace(/ł/g, 'l');
 // Every form of the target language that appears in the course. A wrong ending or a different word is a mistake, not a typo.
@@ -227,6 +237,13 @@ function checkTarget(c, text, answers, item, strict, show = t => String(t).repla
     const known = yiWords(c).lat ||= new Set([...yiWords(c).cyr].map(w => plain(translit(w, UK_LAT)))), noYi = x => x.replace(/ї/g, 'i').split(' ');
     if (me && A.some(a => { const w = plain(translit(a, UK_LAT)); return w === me || (!strict && !yiSwap(me, w, known) && nearWords(noYi(me), noYi(w), x => latinForms(c, plain).has(x))); })) return { ok: true, note: 'Accepted. Next time try the Cyrillic keys below the box:', fix: answers[0] };
   }
+  // other courses in another script (Bulgarian, Macedonian, Greek) accept the same letters typed in Latin, with a hint
+  const L = !['ru', 'uk', 'sr'].includes(c.id) && latOf(c);
+  if (L && !/[Ѐ-ӿͰ-Ͽἀ-῿]/.test(t)) {
+    const lat = A.map(a => bare(translit(a, L)).replace(/[ʹʺ']/g, '')), tt = bare(t).replace(/[ʹʺ']/g, '');
+    const known = latinSets[c.id] ||= new Set([...knownForms(c)].map(w => bare(translit(w, L)).replace(/[ʹʺ']/g, '')));
+    if (lat.includes(tt) || (!strict && lat.some(a => nearWords(tt.split(' '), a.split(' '), x => known.has(x))))) return { ok: true, note: `Accepted. Next time try the ${c.script === 'grk' ? 'Greek' : 'Cyrillic'} keys below the box:`, fix: answers[0] };
+  }
   if (strict && TYPES_PAST.includes(c.id)) return { ok: false };   // verb forms need their exact letters here: esta is not está, pije is not piję, їм is not ім
   const comparable = a => c.id !== 'uk' || !yiSwap(t, a, yiWords(c).cyr);
   const whole = x => bare(looseT(c, x, true));   // tú hermano for tu hermano is an accent slip, not a subject
@@ -236,5 +253,5 @@ function checkTarget(c, text, answers, item, strict, show = t => String(t).repla
   return k >= 0 ? { ok: true, typo: show(answers[k], c) } : { ok: false };
 }
 
-window.OL_CHECK = { PUNCT, SR_LAT, RU_LAT, UK_LAT, LAT, translit, numWords, readings, normEn, lev, checkEn, hasSounds, TYPES_PAST, bare, looseT, nearWords, checkTarget };
+window.OL_CHECK = { PUNCT, SR_LAT, RU_LAT, UK_LAT, LAT, latOf, translit, numWords, readings, normEn, lev, checkEn, hasSounds, TYPES_PAST, bare, looseT, nearWords, checkTarget };
 }

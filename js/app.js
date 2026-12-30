@@ -3,12 +3,12 @@
 'use strict';
 
 const COURSES = window.OL_COURSES, META = window.OL_MANIFEST;   // META: js/courses.js, known before a course loads
-const ORDER = ['sr', 'ru', 'zh', 'fr', 'es', 'pl', 'uk'];
+const ORDER = Object.keys(META);   // the order of js/courses.js
 const HEART_MS = 30 * 60 * 1000, MAXH = 5;
 const KEY = 'openlingo.v1';   // the app's old name. Don't rename: saved progress is stored under it
 
 // answer checking lives in js/check.js
-const { PUNCT, SR_LAT, RU_LAT, UK_LAT, LAT, translit, normEn, lev, checkEn, hasSounds, TYPES_PAST, bare, looseT } = window.OL_CHECK;
+const { PUNCT, SR_LAT, RU_LAT, UK_LAT, latOf, translit, normEn, lev, checkEn, hasSounds, TYPES_PAST, bare, looseT } = window.OL_CHECK;
 // review scheduling lives in js/review.js
 const REVIEW = window.OL_REVIEW;
 const checkTarget = (c, text, answers, item, strict) => window.OL_CHECK.checkTarget(c, text, answers, item, strict, t => show(t, c));
@@ -202,7 +202,7 @@ function show(t, c = C()) {
 function roman(t, r, c = C()) {
   if (!S.settings.roman) return '';
   if (c.id === 'zh') return r ? r.replace(/\|/g, ' ') : (c.tokPin[t] || '');
-  if (LAT[c.id]) return translit(t, LAT[c.id]);
+  if (latOf(c)) return translit(t, latOf(c));
   if (c.id === 'sr') return S.settings.srLatin ? t : translit(t, SR_LAT);
   return '';
 }
@@ -217,7 +217,7 @@ function hinted(s, c = C()) {
   return parts.map((p, i) => {
     let g = gloss(c, p);
     if (zh && s.pins) g = s.pins[i] + (g ? ' · ' + g : '');
-    else if (LAT[c.id] && S.settings.roman) g = translit(p.replace(PUNCT, ''), LAT[c.id]) + (g ? ' · ' + g : '');
+    else if (latOf(c) && S.settings.roman) g = translit(p.replace(PUNCT, ''), latOf(c)) + (g ? ' · ' + g : '');
     return g ? `<span class="tok" tabindex="0" data-g="${esc(g)}">${esc(show(p, c))}</span>` : esc(show(p, c));
   }).join(zh ? '' : ' ');
 }
@@ -340,6 +340,16 @@ const FLAG = {
   sr: '<svg class="flag" viewBox="0 0 30 20" aria-hidden="true"><rect width="30" height="20" fill="#fff"/><rect width="30" height="13.33" fill="#0C4076"/><rect width="30" height="6.67" fill="#C6363C"/></svg>',
   ru: '<svg class="flag" viewBox="0 0 30 20" aria-hidden="true"><rect width="30" height="20" fill="#D52B1E"/><rect width="30" height="13.33" fill="#0039A6"/><rect width="30" height="6.67" fill="#fff"/></svg>',
   zh: `<svg class="flag" viewBox="0 0 30 20" aria-hidden="true"><rect width="30" height="20" fill="#EE1C25"/><polygon fill="#FF0" points="${starPts(5, 5, 3)}"/><polygon fill="#FF0" points="${starPts(10, 2, 1, -36)}"/><polygon fill="#FF0" points="${starPts(12, 4, 1, -60)}"/><polygon fill="#FF0" points="${starPts(12, 7, 1, -90)}"/><polygon fill="#FF0" points="${starPts(10, 9, 1, -110)}"/></svg>`,
+  hr: '<svg class="flag" viewBox="0 0 30 20" aria-hidden="true"><rect width="30" height="20" fill="#171796"/><rect width="30" height="13.33" fill="#fff"/><rect width="30" height="6.67" fill="#FF0000"/><path d="M12 5h6v6.5a3 3 0 0 1-6 0z" fill="#fff" stroke="#FF0000" stroke-width=".4"/><path fill="#FF0000" d="M12 5h1.5v1.5H12zm3 0h1.5v1.5H15zm-1.5 1.5H15V8h-1.5zm3 0H18V8h-1.5zM12 8h1.5v1.5H12zm3 0h1.5v1.5H15zm-1.5 1.5H15V11h-1.5zm3 0H18V11h-1.5zM12 11h1.5v1.2H12zm3 0h1.5v2.2H15z"/></svg>',
+  bs: '<svg class="flag" viewBox="0 0 30 20" aria-hidden="true"><rect width="30" height="20" fill="#002395"/><path d="M8 0h14v20z" fill="#FECB00"/><circle cx="5.6" cy="0.9" r=".7" fill="#fff"/><circle cx="7.7" cy="3.5" r=".7" fill="#fff"/><circle cx="9.8" cy="6.1" r=".7" fill="#fff"/><circle cx="11.9" cy="8.7" r=".7" fill="#fff"/><circle cx="14.0" cy="11.3" r=".7" fill="#fff"/><circle cx="16.1" cy="13.9" r=".7" fill="#fff"/><circle cx="18.2" cy="16.5" r=".7" fill="#fff"/></svg>',
+  bg: '<svg class="flag" viewBox="0 0 30 20" aria-hidden="true"><rect width="30" height="20" fill="#D62612"/><rect width="30" height="13.33" fill="#00966E"/><rect width="30" height="6.67" fill="#fff"/></svg>',
+  mk: '<svg class="flag" viewBox="0 0 30 20" aria-hidden="true"><rect width="30" height="20" fill="#D20000"/><path fill="#FFE600" d="M0 0h4.5L15 9 10.5 0h9L15 9 25.5 0H30L15 10 30 20h-4.5L15 11l4.5 9h-9L15 11 4.5 20H0l15-10z"/><path fill="#FFE600" d="M0 8.5v3l15-1.5zM30 8.5v3L15 10z"/><circle cx="15" cy="10" r="3.2" fill="#FFE600" stroke="#D20000" stroke-width=".6"/></svg>',
+  sl: '<svg class="flag" viewBox="0 0 30 20" aria-hidden="true"><rect width="30" height="20" fill="#FF0000"/><rect width="30" height="13.33" fill="#0000FF"/><rect width="30" height="6.67" fill="#fff"/><path d="M6 3.5h5v4a2.5 2.5 0 0 1-5 0z" fill="#0000FF" stroke="#FF0000" stroke-width=".5"/><path d="M6.4 8l1.4-2 .7 1 .7-1 1.4 2" fill="#fff"/></svg>',
+  ro: '<svg class="flag" viewBox="0 0 30 20" aria-hidden="true"><rect width="30" height="20" fill="#CE1126"/><rect width="20" height="20" fill="#FCD116"/><rect width="10" height="20" fill="#002B7F"/></svg>',
+  lt: '<svg class="flag" viewBox="0 0 30 20" aria-hidden="true"><rect width="30" height="20" fill="#C1272D"/><rect width="30" height="13.33" fill="#006A44"/><rect width="30" height="6.67" fill="#FDB913"/></svg>',
+  lv: '<svg class="flag" viewBox="0 0 30 20" aria-hidden="true"><rect width="30" height="20" fill="#9E3039"/><rect y="8" width="30" height="4" fill="#fff"/></svg>',
+  sq: '<svg class="flag" viewBox="0 0 30 20" aria-hidden="true"><rect width="30" height="20" fill="#E41E20"/><path fill="#000" d="M15 5.5l1 1.4 2.6-2.4.3 2 2.6-1.2-.6 2.4 2-.2-1.6 2.3 1.4.6-2.6 1.4.8 1.2-2.8.2.6 1.6-2.3-.6L15 15l-1.4-1.8-2.3.6.6-1.6-2.8-.2.8-1.2L7.3 9.4l1.4-.6-1.6-2.3 2 .2-.6-2.4 2.6 1.2.3-2 2.6 2.4z"/></svg>',
+  el: '<svg class="flag" viewBox="0 0 30 20" aria-hidden="true"><rect width="30" height="20" fill="#0D5EAF"/><rect y="2.22" width="30" height="2.22" fill="#fff"/><rect y="6.67" width="30" height="2.22" fill="#fff"/><rect y="11.11" width="30" height="2.22" fill="#fff"/><rect y="15.56" width="30" height="2.22" fill="#fff"/><rect width="11.11" height="11.11" fill="#0D5EAF"/><rect x="4.44" width="2.22" height="11.11" fill="#fff"/><rect y="4.44" width="11.11" height="2.22" fill="#fff"/></svg>',
 };
 
 // ---------- progress model
@@ -612,7 +622,7 @@ function buildLetters(c) {
       // read a whole word
       const others = shuffle(L.filter(y => y !== x)).slice(0, 3);
       const opts = shuffle([x, ...others]);
-      const tr = y => c.id === 'sr' ? translit(y[3], SR_LAT) : translit(y[3], LAT[c.id]);
+      const tr = y => translit(y[3], c.id === 'sr' ? SR_LAT : latOf(c));
       out.push({ k: 'mc', title: 'How do you read this word?', speak: x[3], prompt: `<div class="word-prompt"><span class="tgt big">${esc(x[3])}</span></div>`,
         opts: opts.map(y => ({ html: esc(tr(y)) })), ans: opts.indexOf(x), sol: `${esc(tr(x))} · ${esc(x[4])}` });
     } else {
@@ -677,7 +687,7 @@ function pastCell(c, v, i) {
     const etre = v[3] === 'être', aux = (etre ? FR_ETRE : FR_AVOIR)[i];
     return frJe(c.gram.pron[i], aux) + aux + ' ' + v[4] + (etre ? ['(e)', '(e)', '(e)', '(e)s', '(e)(s)', '(e)s'][i] : '');
   }
-  if (c.id === 'es') return c.gram.pron[i] + ' ' + v[3][i];
+  if (v[3].length === 6) return c.gram.pron[i] + ' ' + v[3][i];   // Spanish and the newer courses list all six past forms
   if (c.id === 'pl') return c.gram.pron[i] + ' ' + plPast(v, i).join(' / ');
   const [m, f, pl] = v[3], form = i < 3 ? `${m} / ${f}` : pl;
   return `${c.gram.pron[i]} ${c.id === 'sr' ? SR_AUX[i] + ' ' : ''}${form}`;
@@ -690,7 +700,8 @@ function verbTableHtml(c, v) {
     return `<tr><td><button class="say small" data-say="${esc(c.id === 'fr' ? frJe(pronSay(p), v[2][i]) + v[2][i] : pronSay(p) + ' ' + v[2][i])}" aria-label="Play ${esc(pres)}">${I.speaker}</button></td>
       <td>${esc(show(pres, c))}${r1 ? `<small class="rom">${esc(r1)}</small>` : ''}</td><td>${esc(show(past, c))}${r2 ? `<small class="rom">${esc(r2)}</small>` : ''}</td></tr>`;
   }).join('');
-  const note = c.id === 'fr' && v[3] === 'être' ? 'This verb forms its past with être, so the participle agrees: add -e for a woman and -s for more than one person.'
+  const note = c.gram.pastNote ? c.gram.pastNote
+    : c.id === 'fr' && v[3] === 'être' ? 'This verb forms its past with être, so the participle agrees: add -e for a woman and -s for more than one person.'
     : c.id === 'fr' ? 'The past here is the passé composé: avoir plus the past participle.'
     : c.id === 'es' ? 'The past here is the pretérito, for finished actions. Usted takes the él / ella form, and ustedes takes the ellos / ellas form. Vosotros is used in Spain.'
     : c.id === 'pl' ? 'In the past, the first form is for a man and the second for a woman. In the plural, the first is for a group with at least one man. Pan and pani take the on / ona form.'
@@ -711,11 +722,11 @@ function mkConj(c, v, i, typed) {
 function mkPast(c, v, typed) {
   const g = Math.random() * 3 | 0, i = g === 2 ? 5 : 2;
   let pron, right, wrong;
-  if (TYPES_PAST.includes(c.id)) {
+  if (TYPES_PAST.includes(c.id) || v[3].length === 6) {
     if (c.id === 'uk') {
       pron = ['він', 'вона', 'вони'][g]; right = v[3][g];
       wrong = v[3].filter(f => f !== right);
-    } else if (c.id === 'es') {
+    } else if (v[3].length === 6) {
       const k = Math.random() * 6 | 0;
       pron = c.gram.pron[k]; right = v[3][k];
       wrong = shuffle([...v[3], v[2][k]].filter(f => f !== right));
@@ -724,7 +735,7 @@ function mkPast(c, v, typed) {
       pron = ['on', 'ona', 'oni', 'one'][k]; right = forms[k];
       wrong = forms.filter(f => f !== right);
     }
-    if (typed) return { k: 'write', mode: 'conj', title: 'Type the past form',
+    if (typed && TYPES_PAST.includes(c.id)) return { k: 'write', mode: 'conj', title: 'Type the past form',
       prompt: `<div class="conj-q"><span class="tgt">${esc(pron)}</span><span class="gap">?</span></div><p class="muted center">${esc(v[0])} · ${esc(v[1])} · past tense</p>`,
       answers: [right], sol: esc(pron + ' ' + right), speakAfter: pronSay(pron) + ' ' + right };
   } else if (c.id === 'fr') {
@@ -770,13 +781,14 @@ const KEYS = {
   uk: "а б в г ґ д е є ж з и і ї й к л м н о п р с т у ф х ц ч ш щ ь ю я '".split(' '),
 };
 function writeKeys(c) {
-  const k = c.id === 'ru' ? KEYS.ru : c.id === 'fr' ? KEYS.fr : c.id === 'es' ? KEYS.es : c.id === 'pl' ? KEYS.pl : c.id === 'uk' ? KEYS.uk : c.id === 'sr' ? (S.settings.srLatin ? KEYS.srL : KEYS.srC) : null;
-  if (!k) return '<p class="muted small center">Type Chinese characters, or pinyin with or without tone marks.</p>';
+  const k = c.id === 'sr' ? (S.settings.srLatin ? KEYS.srL : KEYS.srC) : KEYS[c.id] || c.keys;   // c.keys: a newer course's own letters
+  if (c.id === 'zh') return '<p class="muted small center">Type Chinese characters, or pinyin with or without tone marks.</p>';
+  if (!k) return '';
   return `<div class="keys" role="group" aria-label="Special letters">${k.map(x => `<button class="key" data-key="${x}" lang="${c.id}">${x}</button>`).join('')}</div>${c.id === 'sr' ? '<p class="muted small center">Cyrillic or Latin both count.</p>' : ''}`;
 }
 // ---- speaking
 const SRec = window.SpeechRecognition || window.webkitSpeechRecognition;
-const REC_LANG = { sr: 'sr-RS', ru: 'ru-RU', zh: 'zh-CN', fr: 'fr-FR', es: 'es-MX', pl: 'pl-PL', uk: 'uk-UA' };
+const REC_LANG = { sr: 'sr-RS', ru: 'ru-RU', zh: 'zh-CN', fr: 'fr-FR', es: 'es-MX', pl: 'pl-PL', uk: 'uk-UA' };   // others use their first voice
 const mkSpeak = (c, s) => ({ k: 'speak', title: 'Say this out loud', item: s, speak: s.t, prompt: `${sentPrompt(c, s)}<p class="muted center">${esc(s.e)}</p>`, sol: solHtml(c, s) });
 let recog = null, mediaRec = null, recStream = null;
 function stopMic() {
@@ -800,7 +812,7 @@ function micTap() {
 function startRecog(e, c) {
   const r = new SRec(); recog = r;
   let got = false;
-  r.lang = REC_LANG[c.id]; r.interimResults = false; r.maxAlternatives = 5;
+  r.lang = REC_LANG[c.id] || c.tts[0]; r.interimResults = false; r.maxAlternatives = 5;
   r.onresult = ev => { got = true; const alts = [...ev.results[0]].map(a => a.transcript); recog = null; judgeSpeech(e, c, alts); };
   r.onerror = ev => {
     if (got) return;
@@ -1608,14 +1620,14 @@ function viewLetters() {
       <div class="letters">${c.letters.map(x => `<button class="letter" data-say="${esc(x[2])}"><b>${esc(x[0])}</b><span>${esc(x[1])}</span><small><span lang="zh">${esc(x[2])}</span> ${esc(x[3])} · ${esc(x[4])}</small></button>`).join('')}</div></div>`;
   }
   if (hasSounds(c)) {
-    return `<div class="page"><header class="page-h"><div><h1>${esc(c.name)} sounds</h1><p class="muted">${c.id === 'es' ? 'Spanish is spelled almost exactly as it sounds. Learn these and you can read any word aloud.' : c.id === 'pl' ? 'Polish looks harder than it is: the spelling is regular. Learn these and you can read any word aloud.' : 'French spelling follows patterns. Learn these and you can read most words aloud.'} Tap a card to hear an example.</p></div><button class="btn primary" data-letters-quiz>Practice sounds</button></header>${voiceNote}
+    return `<div class="page"><header class="page-h"><div><h1>${esc(c.name)} sounds</h1><p class="muted">${c.soundsIntro ? esc(c.soundsIntro) : c.id === 'es' ? 'Spanish is spelled almost exactly as it sounds. Learn these and you can read any word aloud.' : c.id === 'pl' ? 'Polish looks harder than it is: the spelling is regular. Learn these and you can read any word aloud.' : 'French spelling follows patterns. Learn these and you can read most words aloud.'} Tap a card to hear an example.</p></div><button class="btn primary" data-letters-quiz>Practice sounds</button></header>${voiceNote}
       <div class="letters">${c.letters.map(x => `<button class="letter" data-say="${esc(x[3])}"><b>${esc(x[0])}</b><span>${esc(x[1])}</span><small>${esc(x[2])}</small><small class="ex">${esc(x[3])} · ${esc(x[4])}</small></button>`).join('')}</div>
       <h2 class="sec-h">Rules to remember</h2>
-      <div class="tips card">${{ es: ES_RULES, pl: PL_RULES }[c.id] || FR_RULES}</div></div>`;
+      <div class="tips card">${c.soundRules || { es: ES_RULES, pl: PL_RULES }[c.id] || FR_RULES}</div></div>`;
   }
-  const lat = c.id === 'sr';
-  return `<div class="page"><header class="page-h"><div><h1>${lat ? 'Serbian Cyrillic' : `The ${esc(c.name)} alphabet`}</h1><p class="muted">${lat ? 'Thirty letters, one sound each. Tap a letter to hear its example word.' : 'Thirty-three letters. Tap a letter to hear its example word.'}</p></div><button class="btn primary" data-letters-quiz>Practice letters</button></header>${voiceNote}
-    <div class="letters">${c.letters.map(x => `<button class="letter" data-say="${esc(x[3])}"><b>${x[0]}<em>${x[0].toLowerCase()}</em></b><span>${esc(x[1])}</span><small>${esc(x[2])}</small><small class="ex">${esc(x[3])}${lat ? ` · ${esc(translit(x[3], SR_LAT))}` : ''} · ${esc(x[4])}</small></button>`).join('')}</div>${c.id === 'uk' ? `<div class="tips card letter-tips">${UK_RULES}</div>` : ''}</div>`;
+  const lat = c.id === 'sr', own = c.alphabetIntro, map = lat ? SR_LAT : own && latOf(c);
+  return `<div class="page"><header class="page-h"><div><h1>${lat ? 'Serbian Cyrillic' : `The ${esc(c.name)} alphabet`}</h1><p class="muted">${own ? esc(own) + ' Tap a letter to hear its example word.' : lat ? 'Thirty letters, one sound each. Tap a letter to hear its example word.' : 'Thirty-three letters. Tap a letter to hear its example word.'}</p></div><button class="btn primary" data-letters-quiz>Practice letters</button></header>${voiceNote}
+    <div class="letters">${c.letters.map(x => `<button class="letter" data-say="${esc(x[3])}"><b>${x[0]}<em>${x[0].toLowerCase()}</em></b><span>${esc(x[1])}</span><small>${esc(x[2])}</small><small class="ex">${esc(x[3])}${map ? ` · ${esc(translit(x[3], map))}` : ''} · ${esc(x[4])}</small></button>`).join('')}</div>${c.id === 'uk' || c.letterRules ? `<div class="tips card letter-tips">${c.letterRules || UK_RULES}</div>` : ''}</div>`;
 }
 
 const FR_RULES = `
@@ -1717,7 +1729,7 @@ function viewPractice() {
     <div class="prac-grid">
       ${(c.readings || []).length ? card('data-reading', 'book', 'Reading', `${c.readings.length} longer texts with questions, A1 to C2`) : ''}
       ${card('data-start-kind="writing"', 'pen', 'Writing', `${canListen(c) ? 'Dictation and translation' : 'Translation'}, typed in ${esc(c.name)}`)}
-      ${!hasSounds(c) ? card('data-start-kind="draw"', 'brush', 'Handwriting', c.id === 'zh' ? 'Trace characters, then write them from memory' : 'Write Cyrillic words by hand') : ''}
+      ${!hasSounds(c) ? card('data-start-kind="draw"', 'brush', 'Handwriting', c.id === 'zh' ? 'Trace characters, then write them from memory' : `Write ${c.script === 'grk' ? 'Greek' : 'Cyrillic'} words by hand`) : ''}
       ${card('data-go-grammar', 'grammar', 'Grammar', 'Explanations, tables and drills')}
     </div>
     <h2 class="sec-h">Weakest words</h2>
