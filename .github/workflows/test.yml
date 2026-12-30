@@ -5,9 +5,11 @@ on:
     branches: [main]
 permissions:
   contents: read
+# A newer push to a pull request cancels its older run. Runs on main always finish,
+# so merging several pull requests in a row doesn't leave cancelled runs on main.
 concurrency:
   group: tests-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   data:
     runs-on: ubuntu-latest
