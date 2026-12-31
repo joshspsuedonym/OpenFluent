@@ -4,7 +4,73 @@
 {
 'use strict';
 
-const PUNCT = /[.,!?;:«»"“”„…()¿¡，。？！、：；—–]/g;
+const PUNCT = /[.,!?;:«»"“”„…()¿¡，。？！、：；—–「」『』・〜～]/g;
+
+// ---------- Japanese: kana to romaji (Hepburn, long vowels spelled out: gakkou, koohii)
+// A course whose words carry a kana reading (c.seg) is checked in romaji, so kanji, kana and romaji answers all work.
+const KANA = {
+  あ: 'a', い: 'i', う: 'u', え: 'e', お: 'o', か: 'ka', き: 'ki', く: 'ku', け: 'ke', こ: 'ko', さ: 'sa', し: 'shi', す: 'su', せ: 'se', そ: 'so',
+  た: 'ta', ち: 'chi', つ: 'tsu', て: 'te', と: 'to', な: 'na', に: 'ni', ぬ: 'nu', ね: 'ne', の: 'no', は: 'ha', ひ: 'hi', ふ: 'fu', へ: 'he', ほ: 'ho',
+  ま: 'ma', み: 'mi', む: 'mu', め: 'me', も: 'mo', や: 'ya', ゆ: 'yu', よ: 'yo', ら: 'ra', り: 'ri', る: 'ru', れ: 're', ろ: 'ro', わ: 'wa', ゐ: 'i', ゑ: 'e', を: 'o', ん: 'n',
+  が: 'ga', ぎ: 'gi', ぐ: 'gu', げ: 'ge', ご: 'go', ざ: 'za', じ: 'ji', ず: 'zu', ぜ: 'ze', ぞ: 'zo', だ: 'da', ぢ: 'ji', づ: 'zu', で: 'de', ど: 'do',
+  ば: 'ba', び: 'bi', ぶ: 'bu', べ: 'be', ぼ: 'bo', ぱ: 'pa', ぴ: 'pi', ぷ: 'pu', ぺ: 'pe', ぽ: 'po', ゔ: 'vu',
+  ぁ: 'a', ぃ: 'i', ぅ: 'u', ぇ: 'e', ぉ: 'o', ゎ: 'wa',
+};
+// two-kana sounds: きゃ kya, しゃ sha, ちゃ cha, and the katakana ones for loanwords: ファ fa, ティ ti
+const KANA2 = { ゃ: 'a', ゅ: 'u', ょ: 'o' };
+const KANA_LOAN = { ふぁ: 'fa', ふぃ: 'fi', ふぇ: 'fe', ふぉ: 'fo', てぃ: 'ti', でぃ: 'di', とぅ: 'tu', どぅ: 'du', うぃ: 'wi', うぇ: 'we', うぉ: 'wo', ゔぁ: 'va', ゔぃ: 'vi', ゔぇ: 've', ゔぉ: 'vo',
+  しぇ: 'she', じぇ: 'je', ちぇ: 'che', つぁ: 'tsa', つぃ: 'tsi', つぇ: 'tse', つぉ: 'tso', いぇ: 'ye', くぁ: 'kwa', ぐぁ: 'gwa', でゅ: 'dyu', ふゅ: 'fyu' };
+const JA_PUNCT = { '、': ',', '。': '.', '？': '?', '！': '!', '「': '“', '」': '”', '・': ' ', '　': ' ' };
+const hira = t => String(t).replace(/[ァ-ヶ]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0x60));
+const isKana = t => /^[ぁ-ゖァ-ヺー゛゜]+$/.test(t);
+const hasKanji = t => /[㐀-鿿々〆]/.test(t);
+// Particles are read differently from their spelling: は wa, へ e, を o. A course keeps each particle its own token.
+const WA = new Set(['は', 'では', 'には', 'とは', 'からは', 'までは', 'へは', 'でわ', 'それでは', 'じゃあ', 'こんにちは', 'こんばんは', 'では、', 'のでは', 'てには', 'じつは', 'または', 'あるいは', 'もしくは', 'さては', 'ついては', 'ひいては', 'あるいわ', 'ては', 'では', 'とは', 'にとっては', 'においては', 'としては', 'については', 'によっては']);
+function kanaRomaji(kana, particles = true) {
+  let t = hira(String(kana).normalize('NFC'));
+  const core = t.replace(PUNCT, '');
+  if (particles) { if (core === 'へ') return t.replace('へ', 'e').replace(/[、。？！]/g, ch => JA_PUNCT[ch]); if (WA.has(core)) t = t.replace(/は(?=[^ぁ-ゖ]*$)/, 'わ'); }
+  let out = '';
+  for (let i = 0; i < t.length; i++) {
+    const ch = t[i], nx = t[i + 1];
+    if (ch === 'っ') {   // small tsu doubles the next consonant: きって kitte, まっちゃ matcha
+      const r = kanaRomaji(t.slice(i + 1), false);
+      out += r.startsWith('ch') ? 't' : /^[a-z]/.test(r) && !/^[aeiou]/.test(r) ? r[0] : '';
+      continue;
+    }
+    if (ch === 'ー') { out += out.match(/[aeiou](?=[^aeiou]*$)/)?.[0] || ''; continue; }
+    if (KANA_LOAN[ch + nx]) { out += KANA_LOAN[ch + nx]; i++; continue; }
+    if (KANA2[nx] && KANA[ch] && /i$/.test(KANA[ch]) && ch !== 'い') {
+      const b = KANA[ch].slice(0, -1);
+      out += (/(sh|ch|j)$/.test(b) ? b : b + 'y') + KANA2[nx]; i++; continue;
+    }
+    if (ch === 'ん') { out += /^[aeiouy]/.test(KANA[nx] || '') ? "n'" : 'n'; continue; }
+    out += KANA[ch] ?? KANA2[ch] ?? JA_PUNCT[ch] ?? ch;
+  }
+  return out;
+}
+// romaji spelled any common way (Hepburn or Kunrei, macrons or not, ou or oo, ha or wa for は) comes down to one key
+function romaKey(t) {
+  return String(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z]/g, '')
+    .replace(/tch/g, 'cch').replace(/sh(?=[aiueo])/g, 'sy').replace(/ch(?=[aiueo])/g, 'ty').replace(/j(?=[aueo])/g, 'zy').replace(/ji/g, 'zi')
+    .replace(/syi/g, 'si').replace(/tyi/g, 'ti').replace(/tsu/g, 'tu').replace(/fu/g, 'hu').replace(/f/g, 'hu').replace(/wo/g, 'o').replace(/m(?=[bpm])/g, 'n')
+    .replace(/nn/g, 'n').replace(/([aiueo])\1+/g, '$1').replace(/ou/g, 'o').replace(/ei/g, 'e').replace(/uu/g, 'u');
+}
+// the readings of a Japanese answer, spoken and as spelled: わたし は → watashi wa, watashi ha
+const jaReads = kanas => { const k = [].concat(kanas).filter(Boolean); return k.length ? [k.map(x => kanaRomaji(x)).join(''), k.map(x => kanaRomaji(x, false)).join('')].map(romaKey) : []; };
+function checkJa(c, text, answers, item, show) {
+  const strip = t => String(t).replace(/\|/g, '').replace(PUNCT, '').replace(/[\s\u3000]/g, '');
+  const A = answers.map(strip), t = strip(text);
+  if (!t) return { ok: false };
+  if (A.includes(t)) return { ok: true };
+  const reads = jaReads(item?.kanas || item?.kana), fix = show(answers[0], c);
+  if (/[ぁ-ゖァ-ヺ㐀-鿿]/.test(t)) {
+    if (isKana(t) && reads.includes(romaKey(kanaRomaji(t, false))) || reads.includes(romaKey(kanaRomaji(t)))) return hasKanji(answers[0]) ? { ok: true, note: 'Correct. With kanji it is', fix } : { ok: true };
+    return { ok: false };   // no typo allowance: one kanji is a whole word, 学生 is not 先生
+  }
+  if (reads.includes(romaKey(t))) return { ok: true, note: 'Correct. In Japanese writing:', fix };
+  return { ok: false };
+}
 
 // ---------- transliteration
 const SR_LAT = { а: 'a', б: 'b', в: 'v', г: 'g', д: 'd', ђ: 'đ', е: 'e', ж: 'ž', з: 'z', и: 'i', ј: 'j', к: 'k', л: 'l', љ: 'lj', м: 'm', н: 'n', њ: 'nj', о: 'o', п: 'p', р: 'r', с: 's', т: 't', ћ: 'ć', у: 'u', ф: 'f', х: 'h', ц: 'c', ч: 'č', џ: 'dž', ш: 'š' };
@@ -187,6 +253,7 @@ function yiSwap(typed, want, known) {
   return T.some((w, i) => w !== W[i] && flat(w) === flat(W[i]) && known.has(w));
 }
 function checkTarget(c, text, answers, item, strict, show = t => String(t).replace(/\|/g, '')) {
+  if (c.seg) return checkJa(c, text, answers, item, show);
   if (c.id === 'zh') {
     const strip = t => String(t).replace(/\|/g, '').replace(PUNCT, '').replace(/\s+/g, '');
     if (/[㐀-鿿]/.test(text)) {
@@ -253,5 +320,5 @@ function checkTarget(c, text, answers, item, strict, show = t => String(t).repla
   return k >= 0 ? { ok: true, typo: show(answers[k], c) } : { ok: false };
 }
 
-window.OL_CHECK = { PUNCT, SR_LAT, RU_LAT, UK_LAT, LAT, latOf, translit, numWords, readings, normEn, lev, checkEn, hasSounds, TYPES_PAST, bare, looseT, nearWords, checkTarget };
+window.OL_CHECK = { PUNCT, KANA, hira, isKana, hasKanji, kanaRomaji, romaKey, jaReads, SR_LAT, RU_LAT, UK_LAT, LAT, latOf, translit, numWords, readings, normEn, lev, checkEn, hasSounds, TYPES_PAST, bare, looseT, nearWords, checkTarget };
 }

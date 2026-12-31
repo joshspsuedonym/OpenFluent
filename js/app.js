@@ -8,7 +8,9 @@ const HEART_MS = 30 * 60 * 1000, MAXH = 5;
 const KEY = 'openlingo.v1';   // the app's old name. Don't rename: saved progress is stored under it
 
 // answer checking lives in js/check.js
-const { PUNCT, SR_LAT, RU_LAT, UK_LAT, latOf, translit, normEn, lev, checkEn, hasSounds, TYPES_PAST, bare, looseT } = window.OL_CHECK;
+const { PUNCT, SR_LAT, RU_LAT, UK_LAT, latOf, translit, normEn, lev, checkEn, hasSounds, TYPES_PAST, bare, looseT, kanaRomaji, hasKanji, isKana } = window.OL_CHECK;
+// Chinese and Japanese are written without spaces: their words are split with | and carry a reading each (pinyin; kana for Japanese)
+const SEG = c => c.id === 'zh' || !!c.seg;
 // review scheduling lives in js/review.js
 const REVIEW = window.OL_REVIEW;
 const checkTarget = (c, text, answers, item, strict) => window.OL_CHECK.checkTarget(c, text, answers, item, strict, t => show(t, c));
@@ -35,16 +37,18 @@ const canType = w => !/^\(/.test(w.e);
 
 // ---------- courses
 function toks(c, t) {
-  return c.id === 'zh'
+  return SEG(c)
     ? t.split('|').map(x => x.replace(PUNCT, '').trim()).filter(Boolean)
     : t.replace(PUNCT, ' ').split(/\s+/).filter(Boolean);
 }
 function prep(c) {
-  const zh = c.id === 'zh';
-  c.words = []; c.sents = []; c.tokPin = {}; c.wordMap = {};
+  const zh = SEG(c), ja = !!c.seg;
+  c.words = []; c.sents = []; c.tokPin = {}; c.tokKana = {}; c.wordMap = {};
+  // Japanese readings are kana; the romaji shown under the text is made from them
+  const kanaW = w => { if (ja) { w.kana = w.r; w.r = kanaRomaji(w.r); } return w; };
   c.units.forEach((U, u) => U.lessons.forEach((L, l) => {
     L.words = L.words.map(a => {
-      const w = zh ? { t: a[0], r: a[1], e: a[2], a: a.slice(3) } : { t: a[0], r: null, e: a[1], a: a.slice(2) };
+      const w = kanaW(zh ? { t: a[0], r: a[1], e: a[2], a: a.slice(3) } : { t: a[0], r: null, e: a[1], a: a.slice(2) });
       Object.assign(w, { id: 'w:' + w.t, u, l, kind: 'w' });
       c.words.push(w); c.wordMap[w.t.toLowerCase()] = w;
       return w;
@@ -56,20 +60,24 @@ function prep(c) {
       s.toks = toks(c, s.t);
       s.alts = rest.filter(x => x[0] === '=').map(x => toks(c, x.slice(1)));
       s.also = rest.filter(x => x[0] === '~').map(x => x.slice(1));   // other correct sentences, for typed translations only
-      if (zh) { s.pins = s.r.split('|'); s.toks.forEach((t, k) => { c.tokPin[t] ??= s.pins[k]; }); }
+      if (zh) {
+        s.pins = s.r.split('|');
+        if (ja) { s.kanas = s.pins.filter(x => x.replace(PUNCT, '').trim()); s.kanas.forEach((k, i) => { c.tokKana[s.toks[i]] ??= k; }); s.pins = s.kanas.map(k => kanaRomaji(k)); s.r = s.pins.join('|'); }
+        s.toks.forEach((t, k) => { c.tokPin[t] ??= s.pins[k]; });
+      }
       c.sents.push(s);
       return s;
     });
   }));
   (c.packs || []).forEach((P, p) => {
     P.words = P.words.map(a => {
-      const w = zh ? { t: a[0], r: a[1], e: a[2], a: a.slice(3) } : { t: a[0], r: null, e: a[1], a: a.slice(2) };
+      const w = kanaW(zh ? { t: a[0], r: a[1], e: a[2], a: a.slice(3) } : { t: a[0], r: null, e: a[1], a: a.slice(2) });
       Object.assign(w, { id: 'w:' + w.t, u: P.u, l: 0, kind: 'w', pk: p });
       c.words.push(w); c.wordMap[w.t.toLowerCase()] ??= w;
       return w;
     });
   });
-  if (zh) c.words.forEach(w => { c.tokPin[w.t] ??= w.r; });
+  if (zh) c.words.forEach(w => { c.tokPin[w.t] ??= w.r; if (ja) c.tokKana[w.t] ??= w.kana; });
   c.enPool = [...new Set(c.sents.flatMap(s => enToks(s.e)))];
 }
 const GRAM = window.OL_GRAMMAR || {};
@@ -195,13 +203,13 @@ const todayXp = () => S.days[dayKey()] || 0;
 // ---------- display helpers
 function show(t, c = C()) {
   t = String(t);
-  if (c.id === 'zh') return t.replace(/\|/g, '');
+  if (SEG(c)) return t.replace(/\|/g, '');
   if (c.id === 'sr' && S.settings.srLatin) return translit(t, SR_LAT);
   return t;
 }
 function roman(t, r, c = C()) {
   if (!S.settings.roman) return '';
-  if (c.id === 'zh') return r ? r.replace(/\|/g, ' ') : (c.tokPin[t] || '');
+  if (SEG(c)) return r ? jaLine(c, r).replace(/\|/g, ' ') : (c.tokPin[t] || '');
   if (latOf(c)) return translit(t, latOf(c));
   if (c.id === 'sr') return S.settings.srLatin ? t : translit(t, SR_LAT);
   return '';
@@ -211,12 +219,17 @@ function gloss(c, tok) {
   const k = tok.replace(PUNCT, '').toLowerCase();
   return c.gloss[k] || c.wordMap[k]?.e || '';
 }
+// a story or reading line's reading: kana per word, shown as romaji
+const jaLine = (c, r) => c.seg && /[ぁ-ゖァ-ヺ]/.test(r) ? r.split('|').map(k => k.trim()).filter(Boolean).map(k => kanaRomaji(k)).join(' ').replace(/ ([.,?!])/g, '$1') : r;
+// the kana of a Japanese word written with kanji, for hints: 学生 → がくせい
+const kanaOf = (c, t, k) => c.seg && hasKanji(t) ? (k || c.tokKana[t] || c.wordMap[t]?.kana || '') : '';
 function hinted(s, c = C()) {
-  const zh = c.id === 'zh';
+  const zh = SEG(c);
   const parts = zh ? s.t.split('|') : s.t.split(' ');
   return parts.map((p, i) => {
     let g = gloss(c, p);
-    if (zh && s.pins) g = s.pins[i] + (g ? ' · ' + g : '');
+    if (zh && s.pins) g = [kanaOf(c, p, s.kanas?.[i]), s.pins[i], g].filter(Boolean).join(' · ');
+    else if (c.seg && p.replace(PUNCT, '')) { const t = p.replace(PUNCT, ''), r = c.tokPin[t]; g = [kanaOf(c, t), r, g].filter(Boolean).join(' · '); }
     else if (latOf(c) && S.settings.roman) g = translit(p.replace(PUNCT, ''), latOf(c)) + (g ? ' · ' + g : '');
     return g ? `<span class="tok" tabindex="0" data-g="${esc(g)}">${esc(show(p, c))}</span>` : esc(show(p, c));
   }).join(zh ? '' : ' ');
@@ -310,6 +323,7 @@ const I = {
   x: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>',
   path: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="7" cy="5" r="2.6" fill="currentColor"/><circle cx="17" cy="12" r="2.6" fill="currentColor"/><circle cx="7" cy="19" r="2.6" fill="currentColor"/><path d="M8.5 7 15 10.5M15 13.5 8.5 17" stroke="currentColor" stroke-width="2"/></svg>',
   letters: '<svg viewBox="0 0 24 24" aria-hidden="true"><text x="1" y="18" font-size="15" font-weight="700" fill="currentColor" font-family="sans-serif">Aя</text></svg>',
+  kana: '<svg viewBox="0 0 24 24" aria-hidden="true"><text x="12" y="19" font-size="19" font-weight="700" fill="currentColor" text-anchor="middle" font-family="Hiragino Sans, Yu Gothic, Noto Sans JP, sans-serif">あ</text></svg>',
   dumbbell: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M2 10h2V7h3v10H4v-3H2zm20 0h-2V7h-3v10h3v-3h2zM8 11h8v2H8z"/></svg>',
   cards: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="13" height="15" rx="2" fill="currentColor" opacity=".45"/><rect x="8" y="3" width="13" height="15" rx="2" fill="currentColor"/></svg>',
   user: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4" fill="currentColor"/><path fill="currentColor" d="M4 21a8 8 0 0 1 16 0z"/></svg>',
@@ -348,6 +362,7 @@ const FLAG = {
   ro: '<svg class="flag" viewBox="0 0 30 20" aria-hidden="true"><rect width="30" height="20" fill="#CE1126"/><rect width="20" height="20" fill="#FCD116"/><rect width="10" height="20" fill="#002B7F"/></svg>',
   lt: '<svg class="flag" viewBox="0 0 30 20" aria-hidden="true"><rect width="30" height="20" fill="#C1272D"/><rect width="30" height="13.33" fill="#006A44"/><rect width="30" height="6.67" fill="#FDB913"/></svg>',
   lv: '<svg class="flag" viewBox="0 0 30 20" aria-hidden="true"><rect width="30" height="20" fill="#9E3039"/><rect y="8" width="30" height="4" fill="#fff"/></svg>',
+  ja: '<svg class="flag" viewBox="0 0 30 20" aria-hidden="true"><rect width="30" height="20" fill="#fff"/><circle cx="15" cy="10" r="6" fill="#BC002D"/></svg>',
   sq: '<svg class="flag" viewBox="0 0 30 20" aria-hidden="true"><rect width="30" height="20" fill="#E41E20"/><path fill="#000" d="M15 6.9 14.2 5.9 13.7 5 13.2 4.1 12.6 3.5 11.8 3.5 10.9 4.2 11.9 4.4 12 4.9 12.5 5.7 12.9 6.7 11.9 6 9.9 4.6 7.8 3.5 5.8 3 7 4.2 5.6 4.5 7 5.4 5.7 6 7.2 6.6 6.1 7.4 7.8 7.8 6.9 8.7 8.7 8.8 8.2 9.9 10.1 9.7 10 10.9 11.8 10.3 12.2 11.4 13.4 10.9 13.7 12.4 12.3 13.1 12.6 13.7 13.9 13.2 13.3 15.8 14.2 15.4 14.4 16.7 15 16 15.6 16.7 15.8 15.4 16.7 15.8 16.1 13.2 17.4 13.7 17.7 13.1 16.3 12.4 16.6 10.9 17.8 11.4 18.2 10.3 20 10.9 19.9 9.7 21.8 9.9 21.3 8.8 23.1 8.7 22.2 7.8 23.9 7.4 22.8 6.6 24.3 6 23 5.4 24.4 4.5 23 4.2 24.2 3 22.2 3.5 20.1 4.6 18.1 6 17.1 6.7 17.5 5.7 18 4.9 18.1 4.4 19.1 4.2 18.2 3.5 17.4 3.5 16.8 4.1 16.3 5 15.8 5.9z"/></svg>',
   el: '<svg class="flag" viewBox="0 0 30 20" aria-hidden="true"><rect width="30" height="20" fill="#0D5EAF"/><rect y="2.22" width="30" height="2.22" fill="#fff"/><rect y="6.67" width="30" height="2.22" fill="#fff"/><rect y="11.11" width="30" height="2.22" fill="#fff"/><rect y="15.56" width="30" height="2.22" fill="#fff"/><rect width="11.11" height="11.11" fill="#0D5EAF"/><rect x="4.44" width="2.22" height="11.11" fill="#fff"/><rect y="4.44" width="11.11" height="2.22" fill="#fff"/></svg>',
 };
@@ -434,6 +449,12 @@ function mkWordRev(c, w) {
     prompt: '', opts: opts.map(o => ({ html: targetCard(c, o), speak: o.t })), ans: opts.indexOf(w), sol: targetCard(c, w), speakAfter: w.t };
 }
 function mkPin(c, w) {
+  if (c.seg) {
+    const others = shuffle(c.words.filter(x => x.kana && x.kana !== w.kana && hasKanji(x.t) && x.u <= w.u + 1)).slice(0, 3), opts = shuffle([w, ...others]);
+    return { k: 'mc', title: 'How is this word read?', item: w, speak: w.t,
+      prompt: `<div class="word-prompt"><span class="tgt big" lang="ja">${esc(w.t)}</span></div>`,
+      opts: opts.map(o => ({ html: `<span lang="ja">${esc(o.kana)}</span><small class="pin">${esc(o.r)}</small>` })), ans: opts.indexOf(w), sol: `<span lang="ja">${esc(w.kana)}</span> · ${esc(w.r)} · ${esc(w.e)}` };
+  }
   const opts = shuffle([w, ...distractWords(c, w, 3, true)]);
   return { k: 'mc', title: 'Choose the correct pinyin', item: w, speak: w.t,
     prompt: `<div class="word-prompt"><span class="tgt big">${esc(w.t)}</span></div>`,
@@ -451,10 +472,10 @@ function mkMatch(c, words) {
 }
 function tileDistract(c, s, n) {
   const have = new Set(s.toks.map(t => t.toLowerCase()));
-  const pins = new Set(c.id === 'zh' ? s.pins.map(p => p.toLowerCase()) : []);
+  const pins = new Set(SEG(c) ? s.pins.map(p => p.toLowerCase()) : []);
   const fromSents = list => list.flatMap(x => x.toks);
   let pool = [...new Set([...fromSents(c.sents.filter(x => x.u === s.u)), ...fromSents(c.sents)])];
-  pool = pool.filter(t => !have.has(t.toLowerCase()) && !(c.id === 'zh' && pins.has(String(c.tokPin[t]).toLowerCase())));
+  pool = pool.filter(t => !have.has(t.toLowerCase()) && !(SEG(c) && pins.has(String(c.tokPin[t]).toLowerCase())));
   const near = pool.slice(0, 18);
   return pick(near.length >= n ? near : pool, n);
 }
@@ -495,6 +516,7 @@ function buildLesson(c, u, l) {
     else ws.push(i % 2 && canType(w) ? mkTypeWord(c, w) : mkWordRev(c, w));
   });
   if (c.id === 'zh') pick(L.words, 2).forEach(w => ws.push(mkPin(c, w)));
+  if (c.seg) pick(L.words.filter(w => hasKanji(w.t) && w.kana), 2).forEach(w => ws.push(mkPin(c, w)));
   const plan = [
     ['toEn', 'listen', 'toEn', 'toT', 'toEn', 'listen', 'toT'],
     ['toT', 'toEn', 'listen', 'typeEn', 'toT', 'listen', 'toEn'],
@@ -526,7 +548,7 @@ function buildPractice(c) {
 const dueCount = c => { const srs = CS(c.id).srs, now = Date.now(); return Object.values(srs).filter(r => r.due <= now).length; };
 
 function buildStory(c, u) {
-  const st = c.units[u].story, zh = c.id === 'zh';
+  const st = c.units[u].story, zh = SEG(c);
   const lines = st.lines.map(x => zh ? { who: x[0], t: x[1], r: x[2], e: x[3] } : { who: x[0], t: x[1], r: null, e: x[2] });
   const again = `<details class="st-again"><summary>Read the story again</summary>${storyLines(c, lines, lines.length)}</details>`;
   const qs = st.q.map(([q, o]) => {
@@ -536,7 +558,7 @@ function buildStory(c, u) {
   return [{ k: 'story', title: show(st.title, c), lines, shown: 1, speak: lines[0].t }, ...qs];
 }
 function buildReading(c, i) {
-  const rd = c.readings[i], zh = c.id === 'zh';
+  const rd = c.readings[i], zh = SEG(c);
   const lines = rd.lines.map(x => zh ? { who: '', t: x[0], r: x[1], e: x[2] } : { who: '', t: x[0], r: null, e: x[1] });
   const again = `<details class="st-again"><summary>Read the text again</summary>${storyLines(c, lines, lines.length, true)}</details>`;
   const qs = rd.q.map(([q, o]) => {
@@ -559,7 +581,7 @@ function buildPack(c, p) {
 const packLearned = (c, P) => P.words.filter(w => (CS(c.id).srs[w.id]?.b | 0) >= 1).length;
 // Listening: a unit dialogue ('s' + unit) or a reading text ('r' + index), heard before it is read.
 function listenSrc(c, key) {
-  const zh = c.id === 'zh', i = +key.slice(1);
+  const zh = SEG(c), i = +key.slice(1);
   if (key[0] === 's') {
     const st = c.units[i].story;
     return { title: st.title, q: st.q, dlg: true, lines: st.lines.map(x => zh ? { who: x[0], t: x[1], r: x[2], e: x[3] } : { who: x[0], t: x[1], r: null, e: x[2] }) };
@@ -577,7 +599,7 @@ function buildListen(c, key) {
   });
   return [{ k: 'story', read: true, listen: true, dlg: L.dlg, title: show(L.title, c), lines: L.lines, shown: L.lines.length, ll: L.lines }, ...qs];
 }
-const readWords = (c, rd) => rd.lines.reduce((n, x) => n + (c.id === 'zh' ? [...x[0]].filter(ch => /[\u4e00-\u9fff]/.test(ch)).length : x[0].split(/\s+/).length), 0);
+const readWords = (c, rd) => rd.lines.reduce((n, x) => n + (c.seg ? x[0].split('|').filter(t => t.replace(PUNCT, '').trim()).length : c.id === 'zh' ? [...x[0]].filter(ch => /[\u4e00-\u9fff]/.test(ch)).length : x[0].split(/\s+/).length), 0);
 function storyLines(c, lines, n, read) {
   const names = [...new Set(lines.map(x => x.who))];
   return `<div class="story${read ? ' reading' : ''}" lang="${c.id}">${lines.slice(0, n).map((x, i) => {
@@ -588,7 +610,33 @@ function storyLines(c, lines, n, read) {
       <button class="st-tr" data-line aria-pressed="false" aria-label="Show the English translation">EN</button></div>`;
   }).join('')}</div>`;
 }
+// ---- kana: the chart is made here, so a Japanese course only brings its words
+const KANA_ROWS = ['あいうえお', 'かきくけこ', 'さしすせそ', 'たちつてと', 'なにぬねの', 'はひふへほ', 'まみむめも', 'や・ゆ・よ', 'らりるれろ', 'わ・・・を', 'ん', 'がぎぐげご', 'ざじずぜぞ', 'だぢづでど', 'ばびぶべぼ', 'ぱぴぷぺぽ', 'きゃきゅきょ', 'しゃしゅしょ', 'ちゃちゅちょ', 'にゃにゅにょ', 'ひゃひゅひょ', 'みゃみゅみょ', 'りゃりゅりょ', 'ぎゃぎゅぎょ', 'じゃじゅじょ', 'びゃびゅびょ', 'ぴゃぴゅぴょ'];
+const kata = t => t.replace(/[ぁ-ゖ]/g, ch => String.fromCharCode(ch.charCodeAt(0) + 0x60));
+const kanaCells = row => /[ゃゅょ]/.test(row) ? row.match(/.[ゃゅょ]/g) : [...row];
+// in the chart, three-kana rows sit under a, u and o, and ん under a
+const chartRow = row => { const k = kanaCells(row); return k.length === 3 ? [k[0], '・', k[1], '・', k[2]] : k.length === 1 ? [k[0], '・', '・', '・', '・'] : k; };
+const KANA_ALL = KANA_ROWS.flatMap(kanaCells).filter(k => k !== '・');
+const KANA_BASIC = KANA_ROWS.slice(0, 11).flatMap(kanaCells).filter(k => k !== '・');
+function buildJaLetters(c) {
+  const out = [], words = c.words.filter(w => isKana(w.t) && w.t.length >= 2 && w.t.length <= 5 && w.u <= 20);
+  for (let i = 0; i < 10; i++) {
+    const katakana = i % 2 === 1, conv = k => katakana ? kata(k) : k;
+    if (i % 3 === 2 && words.length >= 4) {
+      const w = rnd(words), opts = shuffle([w, ...shuffle(words.filter(x => kanaRomaji(x.t) !== kanaRomaji(w.t))).slice(0, 3)]);
+      out.push({ k: 'mc', title: 'How do you read this word?', speak: w.t, prompt: `<div class="word-prompt"><span class="tgt big" lang="ja">${esc(w.t)}</span></div>`,
+        opts: opts.map(o => ({ html: esc(kanaRomaji(o.t)) })), ans: opts.indexOf(w), sol: `${esc(kanaRomaji(w.t))} · ${esc(w.e)}` });
+      continue;
+    }
+    const pool = i < 6 ? KANA_BASIC : KANA_ALL, k = rnd(pool), r = kanaRomaji(k, false);
+    const opts = shuffle([k, ...shuffle(pool.filter(x => kanaRomaji(x, false) !== r)).slice(0, 3)]);
+    out.push({ k: 'mc', title: `Which sound is this ${katakana ? 'katakana' : 'hiragana'}?`, speak: conv(k), prompt: `<div class="word-prompt"><span class="tgt big" lang="ja">${conv(k)}</span></div>`,
+      opts: opts.map(o => ({ html: esc(kanaRomaji(o, false)) })), ans: opts.indexOf(k), sol: `${conv(k)} = ${esc(r)}` });
+  }
+  return out;
+}
 function buildLetters(c) {
+  if (c.seg) return buildJaLetters(c);
   if (hasSounds(c)) {
     const L = c.letters, out = [], voice = canListen(c);
     for (let i = 0; i < 10; i++) {
@@ -657,14 +705,14 @@ const listenBig = t => `<div class="listen-big"><button class="say big" data-say
 // ---- grammar drills
 const gFill = (s, a) => (s === '___' ? a : s.replace('___', a)).replace(/ {2,}/g, ' ');
 function mkGram(c, d) {
-  const zh = c.id === 'zh', [s, opts, en] = d, whole = s === '___';
+  const zh = SEG(c), [s, opts, en] = d, whole = s === '___';
   const order = shuffle(opts.map((o, i) => i)), right = gFill(s, opts[0]);
-  const pinOn = zh && S.settings.roman;
-  const rom = whole ? '' : zh ? (pinOn ? d[3] : '') : roman(s, null, c);
+  const pinOn = zh && S.settings.roman, jr = t => c.seg ? String(t).split(/(___)/).map(x => x === '___' ? x : x.split(/[\s|]+/).filter(Boolean).map(k => kanaRomaji(k)).join(' ')).join(' ').replace(/\s+/g, ' ').replace(/ ([.,?!])/g, '$1').trim() : t;
+  const rom = whole ? '' : zh ? (pinOn ? jr(d[3]) : '') : roman(s, null, c);
   const line = whole ? '' : `<p class="tgt-line gram-line">${esc(show(s, c)).replace('___', '<span class="gap">?</span>')}</p>`;
   return { k: 'mc', title: whole ? 'Which sentence is correct?' : 'Fill in the gap', grid: false, auto: false,
     prompt: `<div class="gram-q">${line}${rom ? `<small class="rom">${esc(rom).replace('___', '?')}</small>` : ''}<p class="muted gram-en">${esc(en)}</p></div>`,
-    opts: order.map(i => ({ html: `${esc(show(opts[i], c).trim())}${pinOn ? `<small class="pin">${esc(d[4][i])}</small>` : ''}` })),
+    opts: order.map(i => ({ html: `${esc(show(opts[i], c).trim())}${pinOn ? `<small class="pin">${esc(jr(d[4][i]))}</small>` : ''}` })),
     ans: order.indexOf(0), speakAfter: right,
     sol: `${esc(show(right, c))}${pinOn ? `<small class="rom">${esc(gFill(d[3], d[4][0]))}</small>` : ''}` };
 }
@@ -765,7 +813,7 @@ function buildConj(c, vi) {
 // ---- writing in the target language
 function mkWrite(c, s, mode) {
   if (mode === 'dict' && !canListen(c)) mode = 'tr';
-  const answers = [s.t, ...s.alts.map(a => a.join(c.id === 'zh' ? '' : ' '))];
+  const answers = [s.t, ...s.alts.map(a => a.join(SEG(c) ? '' : ' '))];
   return mode === 'dict'
     ? { k: 'write', mode, title: 'Type what you hear', item: s, speak: s.t, answers, sol: solHtml(c, s), meaning: s.e }
     : { k: 'write', mode, title: `Write this in ${c.name}`, item: s, speakAfter: s.t, answers: [...answers, ...s.also], prompt: `<div class="sent-prompt en"><p>${esc(s.e)}</p></div>`, sol: solHtml(c, s) };
@@ -783,6 +831,7 @@ const KEYS = {
 function writeKeys(c) {
   const k = c.id === 'sr' ? (S.settings.srLatin ? KEYS.srL : KEYS.srC) : KEYS[c.id] || c.keys;   // c.keys: a newer course's own letters
   if (c.id === 'zh') return '<p class="muted small center">Type Chinese characters, or pinyin with or without tone marks.</p>';
+  if (c.seg) return '<p class="muted small center">Type in kanji or kana with a Japanese keyboard, or in romaji.</p>';
   if (!k) return '';
   return `<div class="keys" role="group" aria-label="Special letters">${k.map(x => `<button class="key" data-key="${x}" lang="${c.id}">${x}</button>`).join('')}</div>${c.id === 'sr' ? '<p class="muted small center">Cyrillic or Latin both count.</p>' : ''}`;
 }
@@ -825,11 +874,11 @@ function startRecog(e, c) {
 }
 function judgeSpeech(e, c, alts) {
   if (!sess || sess.cur !== e || sess.state !== 'answer') return;
-  const norm = t => c.id === 'zh' ? String(t).replace(/\|/g, '').replace(PUNCT, '').replace(/\s+/g, '') : bare(looseT(c, t)).replace(/'/g, '');
-  const targets = [e.item.t, ...e.item.alts.map(a => a.join(c.id === 'zh' ? '' : ' '))].map(norm);
+  const norm = t => SEG(c) ? String(t).replace(/\|/g, '').replace(PUNCT, '').replace(/\s+/g, '') : bare(looseT(c, t)).replace(/'/g, '');
+  const targets = [e.item.t, ...e.item.alts.map(a => a.join(SEG(c) ? '' : ' '))].map(norm);
   const sim = (a, b) => 1 - lev(a, b) / Math.max(a.length, b.length, 1);
   const best = Math.max(...alts.flatMap(a => targets.map(t => sim(norm(a), t))));
-  result(best >= (c.id === 'zh' ? 0.75 : 0.8), { heard: alts[0], title: best >= 0.95 ? 'Perfect!' : null });
+  result(best >= (SEG(c) ? 0.75 : 0.8), { heard: alts[0], title: best >= 0.95 ? 'Perfect!' : null });
 }
 async function startRecord(e) {
   if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) return setSp(e, 'nomic', 'Recording isn’t available here. Say the sentence out loud, play the original, and judge for yourself.');
@@ -859,7 +908,7 @@ function mkDraw(c, w, guide) {
   return { k: 'draw', title: guide ? 'Trace it' : 'Now write it from memory', item: w, speak: w.t, guide, glyph: show(w.t, c) };
 }
 function buildDraw(c) {
-  const ok = w => c.id === 'zh' ? [...w.t].length <= 3 : w.t.length <= 10 && !/\s/.test(w.t);
+  const ok = w => SEG(c) ? [...w.t].length <= (c.seg ? 4 : 3) : w.t.length <= 10 && !/\s/.test(w.t);
   return metItems(c, 'w', 10).filter(ok).slice(0, 5).flatMap(w => [mkDraw(c, w, true), mkDraw(c, w, false)]);
 }
 function setupDraw(e) {
@@ -868,7 +917,7 @@ function setupDraw(e) {
   const wrap = pad.parentElement, W = wrap.clientWidth, H = wrap.clientHeight, dpr = window.devicePixelRatio || 1;
   [pad, gd].forEach(cv => { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); cv.getContext('2d').setTransform(dpr, 0, 0, dpr, 0, 0); });
   const ink = getComputedStyle(pad.parentElement).color || '#222', line = ink;   // resolved colour, so light-dark() themes work
-  const g = gd.getContext('2d'), zh = sess.c.id === 'zh', chars = [...e.glyph];
+  const g = gd.getContext('2d'), zh = SEG(sess.c), chars = [...e.glyph];
   g.strokeStyle = line; g.lineWidth = 1.5; g.globalAlpha = 0.22;
   if (zh) {
     const cw = W / chars.length;
@@ -927,7 +976,7 @@ function rateCard(q) {
 }
 // ---- conversations: play one part of a unit dialogue
 function buildRoleplay(c, u) {
-  const zh = c.id === 'zh', mk = x => zh ? { who: x[0], t: x[1], r: x[2], e: x[3] } : { who: x[0], t: x[1], r: null, e: x[2] };
+  const zh = SEG(c), mk = x => zh ? { who: x[0], t: x[1], r: x[2], e: x[3] } : { who: x[0], t: x[1], r: null, e: x[2] };
   const lines = c.units[u].story.lines.map(mk), names = [...new Set(lines.map(x => x.who))], me = names[1] || names[0];
   const allLines = c.units.flatMap(U => U.story ? U.story.lines.map(mk) : []), pinOf = {};
   allLines.forEach(x => { pinOf[x.t] = x.r; });
@@ -948,7 +997,7 @@ function buildRoleplay(c, u) {
 // ---- audio lessons: hear English, answer out loud, hear the answer (graduated interval recall)
 const canAudio = c => hasVoice(c) && !!enVoice();
 function audioPlan(c) {
-  const short = s => c.id === 'zh' ? show(s.t, c).length <= 10 : s.toks.length <= 6;
+  const short = s => SEG(c) ? show(s.t, c).length <= (c.seg ? 14 : 10) : s.toks.length <= 6;
   const pool = metItems(c, 's', 10).slice(0, 30);
   let items = pool.filter(short);
   if (items.length < 6) items = pool;
@@ -974,7 +1023,7 @@ function sayP(text, v, rate, c) {
     } catch (e) { fin(); }
   });
 }
-const pauseFor = (c, it) => Math.min(8000, 1800 + show(it.t, c).length * (c.id === 'zh' ? 380 : 75));
+const pauseFor = (c, it) => Math.min(8000, 1800 + show(it.t, c).length * (c.seg ? 280 : c.id === 'zh' ? 380 : 75));
 function startAudio() {
   const c = C();
   if (!canAudio(c)) { toast(`Audio lessons need ${hasVoice(c) ? 'an English' : `a ${c.name}`} voice. See Settings › Audio.`); return; }
@@ -1109,7 +1158,7 @@ function drawSession() {
 }
 function renderBody(e, c) {
   if (e.k === 'story' && e.listen) return `<p class="muted st-help">Listen to the whole ${e.dlg ? 'conversation' : 'text'} first, without reading. Play it as often as you like. Then answer the questions; you can still listen, and open the text if you get stuck.</p>${playBtns()}<details class="st-again"><summary>Show the text</summary>${storyLines(c, e.lines, e.lines.length, !e.dlg)}</details>`;
-  if (e.k === 'story') return `<p class="muted st-help">${e.read ? `Read the whole text, then answer the questions. ${c.id === 'zh' ? 'The pinyin is under each sentence.' : 'Hover a word for its meaning.'} Tap a speaker to hear a sentence, or EN for its translation.` : c.id === 'zh' ? 'Listen and read along with the pinyin. Tap EN for a translation.' : 'Listen and read. Hover a word for its meaning; tap EN for a translation.'}</p>${storyLines(c, e.lines, e.shown, e.read)}`;
+  if (e.k === 'story') return `<p class="muted st-help">${e.read ? `Read the whole text, then answer the questions. ${c.id === 'zh' ? 'The pinyin is under each sentence.' : c.seg ? 'The romaji is under each sentence; hover a word for its meaning and kana.' : 'Hover a word for its meaning.'} Tap a speaker to hear a sentence, or EN for its translation.` : c.id === 'zh' ? 'Listen and read along with the pinyin. Tap EN for a translation.' : c.seg ? 'Listen and read along with the romaji. Hover a word for its meaning; tap EN for a translation.' : 'Listen and read. Hover a word for its meaning; tap EN for a translation.'}</p>${storyLines(c, e.lines, e.shown, e.read)}`;
   if (e.k === 'mc') {
     return `${e.prompt || ''}${e.speak && !e.prompt.includes('data-say') && e.prompt ? `<div class="say-row"><button class="say" data-say="${esc(e.speak)}" aria-label="Play audio">${I.speaker}</button></div>` : ''}
       <div class="opts ${e.grid ? 'grid' : ''}">${e.opts.map((o, i) => `<button class="opt ${e.sel === i ? 'sel' : ''}" data-opt="${i}"><kbd>${i + 1}</kbd><span>${o.html}</span></button>`).join('')}</div>`;
@@ -1124,7 +1173,7 @@ function renderBody(e, c) {
   if (e.k === 'bank') {
     const tileHtml = (t, i, inAns) => {
       const label = e.mode === 'en' ? esc(t.t) : esc(show(t.t, c));
-      const p = e.mode !== 'en' && c.id === 'zh' && S.settings.roman && e.mode !== 'listen' ? `<small>${esc(t.p || '')}</small>` : '';
+      const p = e.mode !== 'en' && SEG(c) && S.settings.roman && e.mode !== 'listen' ? `<small>${esc(t.p || '')}</small>` : '';
       return `<button class="tile" data-tile="${i}" data-in="${inAns ? 1 : 0}">${label}${p}</button>`;
     };
     const top = e.mode === 'listen'
@@ -1136,7 +1185,7 @@ function renderBody(e, c) {
   }
   if (e.k === 'write') {
     const top = e.mode === 'dict' ? listenBig(e.speak) : e.prompt, short = e.mode === 'conj';
-    return `${top}<textarea id="sx-text" class="type-box ${short ? 'short' : ''}" rows="${short ? 1 : 3}" lang="${c.id}" placeholder="${c.id === 'zh' ? 'Type characters or pinyin' : `Type in ${esc(c.name)}`}" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Your answer in ${esc(c.name)}"></textarea>${writeKeys(c)}`;
+    return `${top}<textarea id="sx-text" class="type-box ${short ? 'short' : ''}" rows="${short ? 1 : 3}" lang="${c.id}" placeholder="${c.id === 'zh' ? 'Type characters or pinyin' : c.seg ? 'Type in Japanese or romaji' : `Type in ${esc(c.name)}`}" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Your answer in ${esc(c.name)}"></textarea>${writeKeys(c)}`;
   }
   if (e.k === 'speak') {
     const auto = S.settings.speechRec && SRec;
@@ -1145,8 +1194,8 @@ function renderBody(e, c) {
       <p class="sp-status" aria-live="polite">${esc(msg)}</p>${e.recUrl ? '<button class="btn light" id="sp-play">Play my recording</button>' : ''}</div>`;
   }
   if (e.k === 'draw') {
-    const w = e.item, r = roman(w.t, w.r, c), n = c.id === 'zh' ? [...e.glyph].length : 0;
-    return `<div class="draw-meta"><button class="say" data-say="${esc(w.t)}" aria-label="Play audio">${I.speaker}</button><div><b>${esc(w.e)}</b>${r && (e.guide || e.rev || c.id === 'zh') ? `<small class="rom">${esc(r)}</small>` : ''}</div></div>
+    const w = e.item, r = roman(w.t, w.r, c), n = SEG(c) ? [...e.glyph].length : 0;
+    return `<div class="draw-meta"><button class="say" data-say="${esc(w.t)}" aria-label="Play audio">${I.speaker}</button><div><b>${esc(w.e)}</b>${r && (e.guide || e.rev || SEG(c)) ? `<small class="rom">${esc(r)}</small>` : ''}</div></div>
       <div class="draw-wrap ${n ? 'zh' : ''}" style="--n:${n || 1}"><canvas class="draw-guide" id="dg" aria-hidden="true"></canvas><canvas class="draw-pad" id="dp" role="img" aria-label="Writing area: draw with your finger, pen or mouse"></canvas></div>
       <div class="draw-tools"><button class="btn light" id="dr-clear">Clear</button>${!e.guide && !e.rev ? `<button class="btn light" id="dr-peek" aria-pressed="${e.peek}">${e.peek ? 'Hide the model' : 'Peek'}</button>` : ''}</div>
       ${e.rev ? `<p class="draw-model">Model: <span class="tgt">${esc(e.glyph)}</span></p>` : ''}`;
@@ -1216,7 +1265,7 @@ function grade(e) {
     if (e.mode === 'en') return checkEn(got.join(' '), e.accepts);
     const norm = a => a.map(t => t.toLowerCase()).join(' ');
     if ([e.item.toks, ...e.item.alts].some(a => norm(a) === norm(got))) return { ok: true };
-    if (c.id === 'zh' && e.mode === 'listen') {          // homophones sound the same, so accept them
+    if (SEG(c) && e.mode === 'listen') {          // homophones sound the same, so accept them
       const p = a => a.map(t => String(c.tokPin[t] || t).toLowerCase()).join(' ');
       if (p(got) === e.item.pins.join(' ').toLowerCase()) return { ok: true };
     }
@@ -1313,7 +1362,7 @@ function finish() {
   } else if (s.kind === 'practice') {
     xp = 10; headline = 'Practice complete!';
     if (hearts() < MAXH) { S.hearts++; if (S.hearts >= MAXH) S.heartAt = Date.now(); }
-  } else if (s.kind === 'letters') { xp = 5; headline = c.id === 'zh' ? 'Tone training complete!' : hasSounds(c) ? 'Sound drill complete!' : 'Alphabet drill complete!'; }
+  } else if (s.kind === 'letters') { xp = 5; headline = c.id === 'zh' ? 'Tone training complete!' : c.seg ? 'Kana drill complete!' : hasSounds(c) ? 'Sound drill complete!' : 'Alphabet drill complete!'; }
   else if (s.kind === 'story') { (cs.story ||= {})[s.o.u] = true; xp = 15; headline = 'Story complete!'; award('story', newAch); }
   else if (EXTRA[s.kind]) {
     [xp, headline] = EXTRA[s.kind];
@@ -1526,10 +1575,11 @@ function viewLoading(app, id) {
 function render() {
   hearts(); applyTheme();
   const app = $('#app');
-  if (!S.course || !META[S.course]) { app.innerHTML = viewWelcome(); document.documentElement.style.removeProperty('--cc'); return; }
+  if (!S.course || !META[S.course]) { app.innerHTML = viewWelcome(); document.documentElement.style.removeProperty('--cc'); delete document.documentElement.dataset.course; return; }
   if (!COURSES[S.course]?.ready) { viewLoading(app, S.course); return; }
   const c = C();
   document.documentElement.style.setProperty('--cc', c.color);
+  document.documentElement.dataset.course = c.id;   // css picks Japanese fonts for kanji, not Chinese ones
   if (!VIEWS.some(v => v[0] === view)) view = 'learn';
   app.innerHTML = `
     <header class="top">
@@ -1544,13 +1594,13 @@ function render() {
       </div>
     </header>
     <div class="shell">
-      <nav class="nav" aria-label="Main">${VIEWS.map(([id, label, ic]) => (label = id === 'letters' ? lettersLabel(c) : label, `<a href="#${id}" class="${view === id ? 'on' : ''}" ${view === id ? 'aria-current="page"' : ''}>${I[ic]}<span>${label}</span></a>`)).join('')}</nav>
+      <nav class="nav" aria-label="Main">${VIEWS.map(([id, label, ic]) => (label = id === 'letters' ? lettersLabel(c) : label, `<a href="#${id}" class="${view === id ? 'on' : ''}" ${view === id ? 'aria-current="page"' : ''}>${I[id === 'letters' && c.seg ? 'kana' : ic]}<span>${label}</span></a>`)).join('')}</nav>
       <main class="main" id="main" tabindex="-1">${({ learn: viewLearn, letters: viewLetters, grammar: viewGrammar, practice: viewPractice, words: viewWords, profile: viewProfile, settings: viewSettings })[view]()}</main>
     </div>`;
   if (view === 'learn') { const cur = $('.node.current'); if (cur && !render.scrolled) { window.scrollTo(0, 0); if (cur.getBoundingClientRect().bottom > innerHeight - 140) cur.scrollIntoView({ block: 'center' }); render.scrolled = true; } }
 }
 
-const lettersLabel = c => c.id === 'zh' ? 'Tones' : hasSounds(c) ? 'Sounds' : 'Letters';
+const lettersLabel = c => c.id === 'zh' ? 'Tones' : c.seg ? 'Kana' : hasSounds(c) ? 'Sounds' : 'Letters';
 function viewWelcome() {
   return `<div class="welcome">
     <div class="wel-hero">
@@ -1620,6 +1670,13 @@ function sidePanel(c) {
 function viewLetters() {
   const c = C();
   const voiceNote = hasVoice(c) ? '' : `<p class="note">No ${esc(c.name)} voice is installed, so audio is silent. See Settings for how to add one.</p>`;
+  if (c.seg) {
+    const grid = conv => `<div class="kana-grid" lang="ja">${KANA_ROWS.map(row => chartRow(row).map(k => k === '・' ? '<span></span>' : `<button class="kana" data-say="${conv(k)}"><b>${conv(k)}</b><small>${esc(kanaRomaji(k, false))}</small></button>`).join('')).join('')}</div>`;
+    return `<div class="page"><header class="page-h"><div><h1>Hiragana and katakana</h1><p class="muted">${esc(c.alphabetIntro || 'Japanese mixes three scripts: hiragana for grammar and native words, katakana for loanwords, and kanji for meaning. Each kana is one sound. Tap one to hear it.')}</p></div><button class="btn primary" data-letters-quiz>Practice kana</button></header>${voiceNote}
+      <h2 class="sec-h">Hiragana</h2>${grid(k => k)}
+      <h2 class="sec-h">Katakana</h2>${grid(kata)}
+      ${c.letterRules ? `<div class="tips card letter-tips">${c.letterRules}</div>` : ''}</div>`;
+  }
   if (c.id === 'zh') {
     return `<div class="page"><header class="page-h"><div><h1>Pinyin and tones</h1><p class="muted">Tap a syllable to hear it. The tone mark shows how the pitch moves.</p></div><button class="btn primary" data-letters-quiz ${hasVoice(c) ? '' : 'disabled'}>Practice tones</button></header>${voiceNote}
       <div class="tone-key">${[['ā', '1st', 'high and level'], ['á', '2nd', 'rising, like a question'], ['ǎ', '3rd', 'low, dipping'], ['à', '4th', 'sharp falling'], ['a', 'neutral', 'short and light']].map(([m, n, d]) => `<div><b>${m}</b><span>${n} tone</span><small>${d}</small></div>`).join('')}</div>
@@ -1724,7 +1781,7 @@ function viewPractice() {
       ${card('data-go-practice', 'dumbbell', 'Smart review', due ? `${due} item${due === 1 ? '' : 's'} due for review` : 'Strengthen what you have learned')}
       ${card('data-start-kind="cards"', 'cards', 'Flashcards', 'Recall each word, then rate how well you knew it')}
       ${(c.packs || []).length ? card('data-packs', 'cards', 'Word packs', `${c.packs.length} themed packs, ${c.packs.reduce((n, P) => n + P.words.length, 0)} extra words`) : ''}
-      ${card('data-letters-quiz', 'letters', c.id === 'zh' ? 'Tone training' : hasSounds(c) ? 'Sound drill' : 'Alphabet drill', c.id === 'zh' ? 'Hear a syllable, pick the tone' : hasSounds(c) ? 'Spelling patterns and words you hear' : 'Read letters and whole words', c.id === 'zh' && !hasVoice(c))}
+      ${card('data-letters-quiz', 'letters', c.id === 'zh' ? 'Tone training' : c.seg ? 'Kana drill' : hasSounds(c) ? 'Sound drill' : 'Alphabet drill', c.id === 'zh' ? 'Hear a syllable, pick the tone' : c.seg ? 'Read hiragana, katakana and whole words' : hasSounds(c) ? 'Spelling patterns and words you hear' : 'Read letters and whole words', c.id === 'zh' && !hasVoice(c))}
     </div>
     <h2 class="sec-h">Listening and speaking</h2>
     <div class="prac-grid">
@@ -1737,7 +1794,7 @@ function viewPractice() {
     <div class="prac-grid">
       ${(c.readings || []).length ? card('data-reading', 'book', 'Reading', `${c.readings.length} longer texts with questions, A1 to C2`) : ''}
       ${card('data-start-kind="writing"', 'pen', 'Writing', `${canListen(c) ? 'Dictation and translation' : 'Translation'}, typed in ${esc(c.name)}`)}
-      ${!hasSounds(c) ? card('data-start-kind="draw"', 'brush', 'Handwriting', c.id === 'zh' ? 'Trace characters, then write them from memory' : `Write ${c.script === 'grk' ? 'Greek' : 'Cyrillic'} words by hand`) : ''}
+      ${!hasSounds(c) ? card('data-start-kind="draw"', 'brush', 'Handwriting', c.id === 'zh' ? 'Trace characters, then write them from memory' : c.seg ? 'Trace kana and kanji, then write them from memory' : `Write ${c.script === 'grk' ? 'Greek' : 'Cyrillic'} words by hand`) : ''}
       ${card('data-go-grammar', 'grammar', 'Grammar', 'Explanations, tables and drills')}
     </div>
     <h2 class="sec-h">Weakest words</h2>

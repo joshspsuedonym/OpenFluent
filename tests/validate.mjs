@@ -14,17 +14,34 @@ for (const m of Object.values(MANIFEST)) for (const f of m.files) vm.runInContex
 for (const f of ['grammar', 'grammar-ext', 'grammar-b2', 'grammar-c1', 'grammar-es', 'grammar-pl', 'grammar-uk']) vm.runInContext(fs.readFileSync(path.join(root, `js/${f}.js`), 'utf8'), ctx);
 const GRAMMAR = ctx.window.OL_GRAMMAR;
 const COURSES = ctx.window.OL_COURSES;
-const PUNCT = /[.,!?;:«»"“”„…()¿¡，。？！、：；—–]/g;
+const PUNCT = /[.,!?;:«»"“”„…()¿¡，。？！、：；—–「」『』・〜～]/g;
+// Japanese: a reading is kana, and it must agree with the kana written in the word: 食べる can only be たべる
+const HIRA = t => String(t).replace(/[ァ-ヶ]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0x60));
+const KANA_ONLY = /^[ぁ-ゖァ-ヺー]+$/;
+const escRe = t => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+function kanaFits(tok, kana) {
+  const t = tok.replace(PUNCT, '').replace(/[\s|]/g, ''), k = HIRA(String(kana).replace(PUNCT, '').replace(/[\s|]/g, ''));
+  if (!t) return !k;
+  if (!k || !KANA_ONLY.test(k)) return false;
+  const re = t.split(/([㐀-鿿々〆ヶ0-9０-９A-Za-zＡ-Ｚａ-ｚ]+)/).map((x, i) => i % 2 ? '.+' : escRe(HIRA(x))).join('');
+  return new RegExp(`^${re}$`).test(k);
+}
 let errors = 0, warns = 0;
 const err = m => { errors++; console.log('ERROR', m); };
 const warn = m => { warns++; console.log('warn ', m); };
 // a course's script: newer courses say it (script: 'lat' | 'cyr' | 'grk'); the first seven are known
 const scriptOf = (id, c) => c?.script || (id === 'zh' ? 'zh' : ['fr', 'es', 'pl'].includes(id) ? 'lat' : 'cyr');
-const OWN = { cyr: /[Ѐ-ӿ]/, grk: /[Ͱ-Ͽἀ-῿]/ };
+const OWN = { cyr: /[Ѐ-ӿ]/, grk: /[Ͱ-Ͽἀ-῿]/, jpn: /[ぁ-ゖァ-ヺ㐀-鿿]/ };
 const TONE = /[āáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜ]/g;
 
 for (const id of Object.keys(MANIFEST)) {
-  const c = COURSES[id], zh = id === 'zh', fr = scriptOf(id, c) === 'lat', own = OWN[scriptOf(id, c)];     // fr: Latin script
+  const c = COURSES[id], ja = !!c.seg, zh = id === 'zh' || ja, fr = scriptOf(id, c) === 'lat', own = OWN[scriptOf(id, c)];     // fr: Latin script; zh: words split with |, a reading each
+  const reads = (t, r, where) => {      // Japanese: one kana reading per word, agreeing with the word
+    if (!ja) return;
+    const T = t.split('|'), K = String(r).split('|');
+    if (T.length !== K.length) return err(`${id} ${where}: ${T.length} words but ${K.length} readings: ${t} / ${r}`);
+    T.forEach((tok, i) => { if (!kanaFits(tok, K[i])) err(`${id} ${where}: reading ${K[i]} does not fit ${tok}`); });
+  };
   const words = new Map(), gl = c.gloss;
   const enOf = new Map();
   let nW = 0, nS = 0;
@@ -47,6 +64,7 @@ for (const id of Object.keys(MANIFEST)) {
       st.lines.forEach(x => {
         if (x.length !== (zh ? 4 : 3)) err(`${id} story ${u} line has ${x.length} fields: ${x[1]}`);
         if (zh && /[一-鿿]/.test(x[2])) err(`${id} story ${u} pinyin field holds characters: ${x[2]}`);
+        reads(x[1], x[2], `story ${u}`);
         if (own && !own.test(x[1])) err(`${id} story ${u} line not in the course's script: ${x[1]}`);
         if (!/[.!?…]$/.test(x[x.length - 1])) err(`${id} story ${u} English should end with punctuation: ${x[x.length - 1]}`);
       });
@@ -63,7 +81,8 @@ for (const id of Object.keys(MANIFEST)) {
         const e = zh ? w[2] : w[1];
         if (enOf.has(e)) warn(`${id} two words share the meaning "${e}": ${enOf.get(e)} / ${w[0]}`);
         enOf.set(e, w[0]);
-        if (zh) {
+        if (ja) { if (!w[2] || !own.test(w[0]) || /\|/.test(w[0])) err(`${id} word ${w[0]} bad shape`); if (!kanaFits(w[0], w[1])) err(`${id} word ${w[0]}: reading ${w[1]} does not fit`); }
+        else if (zh) {
           if (/[一-鿿]/.test(w[1]) || !w[2]) err(`${id} word ${w[0]} bad shape`);
           const syl = [...w[0]].filter(ch => /[一-鿿]/.test(ch)).length;
           const marks = (w[1].match(TONE) || []).length;
@@ -75,13 +94,14 @@ for (const id of Object.keys(MANIFEST)) {
         nS++;
         if (zh) {
           const t = s[0].split('|'), r = s[1].split('|');
-          if (t.length !== r.length) err(`${id} pinyin count mismatch: ${s[0]} / ${s[1]}`);
+          if (ja) reads(s[0], s[1], 'sentence');
+          else if (t.length !== r.length) err(`${id} pinyin count mismatch: ${s[0]} / ${s[1]}`);
           t.forEach((tok, i) => {
             const k = tok.replace(PUNCT, '');
             const hanzi = [...k].filter(ch => /[一-鿿]/.test(ch)).length;
-            const marks = (r[i] || '').match(TONE)?.length || 0;
+            const marks = ja ? 0 : (r[i] || '').match(TONE)?.length || 0;
             if (marks > hanzi) err(`${id} ${k} (${r[i]}) more tone marks than characters`);
-            if (!gl[k] && !wordKeys.has(k)) warn(`${id} no hint for ${k}`);
+            if (k && !gl[k] && !wordKeys.has(k)) warn(`${id} no hint for ${k}`);
           });
         } else {
           if (fr && /’/.test(s[0])) err(`${id} curly apostrophe in ${s[0]}`);
@@ -123,10 +143,11 @@ for (const id of Object.keys(MANIFEST)) {
     rd.lines.forEach(x => {
       if (x.length !== (zh ? 3 : 2)) err(`${id} reading ${i} line has ${x.length} fields: ${x[0]}`);
       if (zh && /[一-鿿]/.test(x[1])) err(`${id} reading ${i} pinyin field holds characters: ${x[1]}`);
-      if (own && (!own.test(x[0]) || /[A-Za-z]/.test(x[0]))) err(`${id} reading ${i} line not all in the course's script: ${x[0]}`);
+      reads(x[0], x[1], `reading ${i}`);
+      if (own && (!own.test(x[0]) || (!ja && /[A-Za-z]/.test(x[0])))) err(`${id} reading ${i} line not all in the course's script: ${x[0]}`);
       if (fr && /’/.test(x[0])) err(`${id} curly apostrophe in reading: ${x[0]}`);
       if (!/[.!?…,”]$/.test(x[x.length - 1])) err(`${id} reading ${i} English should end with punctuation: ${x[x.length - 1]}`);
-      if (!zh) x[0].replace(PUNCT, ' ').split(/\s+/).filter(Boolean).forEach(tok => { rTok++; const k = tok.toLowerCase(); if (gl[k] || wordKeys.has(k) || packKeys.has(k)) rHint++; });
+      if (!zh || ja) (ja ? x[0].split('|').map(t => t.replace(PUNCT, '').trim()) : x[0].replace(PUNCT, ' ').split(/\s+/)).filter(Boolean).forEach(tok => { rTok++; const k = tok.toLowerCase(); if (gl[k] || wordKeys.has(k) || packKeys.has(k)) rHint++; });
     });
     if (!rd.q || rd.q.length < 3) err(`${id} reading ${i} needs at least 3 questions`);
     (rd.q || []).forEach(([q, o]) => { if (o.length !== 3 || new Set(o).size !== 3) err(`${id} reading ${i} question options: ${q}`); });
@@ -147,7 +168,8 @@ for (const id of Object.keys(MANIFEST)) {
       if (!e) err(`${id} pack word ${w[0]} has no meaning`);
       if (en.has(e)) warn(`${id} pack ${pk.title}: two words mean "${e}": ${en.get(e)} / ${w[0]}`);
       en.set(e, w[0]);
-      if (zh) { if (/[一-鿿]/.test(w[1]) || !/[一-鿿]/.test(w[0])) err(`${id} pack word ${w[0]} bad shape`); if ((w[1].match(TONE) || []).length > [...w[0]].filter(ch => /[一-鿿]/.test(ch)).length) err(`${id} pack ${w[0]} has more tone marks than syllables`); }
+      if (ja) { if (!own.test(w[0]) || !kanaFits(w[0], w[1])) err(`${id} pack word ${w[0]}: reading ${w[1]} does not fit`); }
+      else if (zh) { if (/[一-鿿]/.test(w[1]) || !/[一-鿿]/.test(w[0])) err(`${id} pack word ${w[0]} bad shape`); if ((w[1].match(TONE) || []).length > [...w[0]].filter(ch => /[一-鿿]/.test(ch)).length) err(`${id} pack ${w[0]} has more tone marks than syllables`); }
       else if (fr) { if (/[Ѐ-ӿ]/.test(w[0]) || /’/.test(w[0])) err(`${id} pack word ${w[0]} has a bad character`); }
       else if (!own.test(w[0]) || /[A-Za-z]/.test(w[0])) err(`${id} pack word ${w[0]} not in the course's script`);
     });
@@ -163,8 +185,8 @@ for (const id of Object.keys(MANIFEST)) {
 const LATIN = /[a-zA-Zčćžšđ]/;
 const noHint = t => t.replace(/\([^)]*\)/g, '');      // English hints in brackets are allowed
 for (const id of Object.keys(MANIFEST)) {
-  const sc = scriptOf(id, COURSES[id]), newer = !!COURSES[id].script;    // newer courses list six past forms, like Spanish
-  const G = GRAMMAR?.[id], zh = id === 'zh', fr = id === 'fr', es = id === 'es' || newer, pl = id === 'pl' || (newer && sc === 'lat'), cyr = sc === 'cyr' || sc === 'grk', OWNS = OWN[sc];
+  const sc = scriptOf(id, COURSES[id]), ja = !!COURSES[id].seg, newer = !!COURSES[id].script && !ja;    // newer courses list six past forms, like Spanish
+  const G = GRAMMAR?.[id], zh = id === 'zh' || ja, fr = id === 'fr', es = id === 'es' || newer, pl = id === 'pl' || (newer && sc === 'lat'), cyr = sc === 'cyr' || sc === 'grk', OWNS = OWN[sc];
   if (!G) { err(`${id} has no grammar`); continue; }
   const ids = new Set();
   let nd = 0;
@@ -185,7 +207,10 @@ for (const id of Object.keys(MANIFEST)) {
       if (zh) {
         if (d.length !== 5 || d[4].length !== o.length) err(`${where} needs pinyin for the sentence and each option`);
         else if ((s === '___') !== (d[3] === '___')) err(`${where} sentence and pinyin gaps don't match`);
-        d[4].forEach((p, i) => { if (/[一-鿿]/.test(p)) err(`${where} option pinyin holds characters: ${p}`); if (!/[一-鿿]/.test(o[i])) err(`${where} option is not Chinese: ${o[i]}`); });
+        else if (ja) {
+          d[4].forEach((p, i) => { if (!kanaFits(o[i], p)) err(`${where} option reading ${p} does not fit ${o[i]}`); });
+          if (s !== '___') { const [a, b] = s.split('___'), [ra, rb] = String(d[3]).split('___'); if (!kanaFits(a || '', ra || '') || !kanaFits(b || '', rb || '')) err(`${where} reading ${d[3]} does not fit the sentence`); }
+        } else d[4].forEach((p, i) => { if (/[一-鿿]/.test(p)) err(`${where} option pinyin holds characters: ${p}`); if (!/[一-鿿]/.test(o[i])) err(`${where} option is not Chinese: ${o[i]}`); });
       }
       if (cyr) [noHint(s), ...o].forEach(x => { if (LATIN.test(x)) err(`${where} has Latin letters in "${x}"`); });
       if (cyr && !OWNS.test(noHint(s) + o[0])) err(`${where} is not in the course's script`);

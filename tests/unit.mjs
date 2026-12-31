@@ -73,7 +73,20 @@ for (const [id, typed, acc, strict, exp] of TG) {
 const zh = COURSES.zh, ni = { pins: ['nǐ', 'hǎo'] };
 const ZH = [['你好', 'ok'], ['他好', 'no'], ['nǐ hǎo', 'ok'], ['ni hao', 'note'], ['ni3 hao2', 'note'], ['ni hao ma', 'no']];
 for (const [typed, exp] of ZH) { const got = kind(checkTarget(zh, typed, ['你好！'], ni)); if (got !== exp) fail(`checkTarget(zh, ${JSON.stringify(typed)}) gave ${got}, expected ${exp}`); }
-console.log(`target answer checks: ${TG.length + ZH.length}`);
+// Japanese: kanji or kana as written, kana for kanji, or romaji spelled any common way
+const ja = { id: 'ja', seg: true }, wa = { kanas: ['わたし', 'は', 'がくせい', 'です。'] }, ko = { kana: 'コーヒー' };
+const JA = [
+  ['私は学生です。', ['私|は|学生|です。'], wa, 'ok'], ['私は学生です', ['私|は|学生|です。'], wa, 'ok'],
+  ['わたしはがくせいです', ['私|は|学生|です。'], wa, 'note'], ['watashi wa gakusei desu', ['私|は|学生|です。'], wa, 'note'],
+  ['watasi ha gakusei desu', ['私|は|学生|です。'], wa, 'note'], ['watashi wa sensei desu', ['私|は|学生|です。'], wa, 'no'],
+  ['私は先生です。', ['私|は|学生|です。'], wa, 'no'], ['koohii', ['コーヒー'], ko, 'note'], ['kōhī', ['コーヒー'], ko, 'note'],
+  ['こーひー', ['コーヒー'], ko, 'ok'], ['kohii', ['コーヒー'], ko, 'note'], ['ocha', ['コーヒー'], ko, 'no'],
+];
+for (const [typed, acc, item, exp] of JA) { const got = kind(checkTarget(ja, typed, acc, item)); if (got !== exp) fail(`checkTarget(ja, ${JSON.stringify(typed)}) gave ${got}, expected ${exp}`); }
+// kana to romaji: particles, small tsu, long vowels, loanword sounds
+const RJ = { わたし: 'watashi', は: 'wa', 'へ。': 'e.', を: 'o', がっこう: 'gakkou', コーヒー: 'koohii', まっちゃ: 'matcha', きょう: 'kyou', こんにちは: 'konnichiwa', ほんや: "hon'ya", パーティー: 'paatii', ファイル: 'fairu', ちょっと: 'chotto' };
+for (const [k, want] of Object.entries(RJ)) { const got = win.OL_CHECK.kanaRomaji(k); if (got !== want) fail(`kanaRomaji(${k}) gave ${got}, expected ${want}`); }
+console.log(`target answer checks: ${TG.length + ZH.length + JA.length}, romaji: ${Object.keys(RJ).length}`);
 
 // Review scheduling (js/review.js). rand 0.5 means no spread.
 const R = win.OL_REVIEW, DAYMS = 864e5, T0 = Date.UTC(2026, 0, 1), mid = () => 0.5;
