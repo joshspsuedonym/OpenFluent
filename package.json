@@ -1,7 +1,7 @@
 {
   "name": "openfluent",
   "version": "1.0.0",
-  "description": "Free, offline language courses for Serbian, Russian, Mandarin Chinese, French, Spanish, Polish, Ukrainian and Bulgarian. Plain HTML, CSS and JavaScript.",
+  "description": "Free, offline language courses for Serbian, Russian, Mandarin Chinese, French, Spanish, Polish, Ukrainian, Bulgarian and Macedonian. Plain HTML, CSS and JavaScript.",
   "private": true,
   "license": "MIT",
   "type": "module",
