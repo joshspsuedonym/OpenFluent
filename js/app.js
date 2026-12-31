@@ -348,7 +348,7 @@ const FLAG = {
   ro: '<svg class="flag" viewBox="0 0 30 20" aria-hidden="true"><rect width="30" height="20" fill="#CE1126"/><rect width="20" height="20" fill="#FCD116"/><rect width="10" height="20" fill="#002B7F"/></svg>',
   lt: '<svg class="flag" viewBox="0 0 30 20" aria-hidden="true"><rect width="30" height="20" fill="#C1272D"/><rect width="30" height="13.33" fill="#006A44"/><rect width="30" height="6.67" fill="#FDB913"/></svg>',
   lv: '<svg class="flag" viewBox="0 0 30 20" aria-hidden="true"><rect width="30" height="20" fill="#9E3039"/><rect y="8" width="30" height="4" fill="#fff"/></svg>',
-  sq: '<svg class="flag" viewBox="0 0 30 20" aria-hidden="true"><rect width="30" height="20" fill="#E41E20"/><path fill="#000" d="M15 5.5l1 1.4 2.6-2.4.3 2 2.6-1.2-.6 2.4 2-.2-1.6 2.3 1.4.6-2.6 1.4.8 1.2-2.8.2.6 1.6-2.3-.6L15 15l-1.4-1.8-2.3.6.6-1.6-2.8-.2.8-1.2L7.3 9.4l1.4-.6-1.6-2.3 2 .2-.6-2.4 2.6 1.2.3-2 2.6 2.4z"/></svg>',
+  sq: '<svg class="flag" viewBox="0 0 30 20" aria-hidden="true"><rect width="30" height="20" fill="#E41E20"/><path fill="#000" d="M15 6.9 14.2 5.9 13.7 5 13.2 4.1 12.6 3.5 11.8 3.5 10.9 4.2 11.9 4.4 12 4.9 12.5 5.7 12.9 6.7 11.9 6 9.9 4.6 7.8 3.5 5.8 3 7 4.2 5.6 4.5 7 5.4 5.7 6 7.2 6.6 6.1 7.4 7.8 7.8 6.9 8.7 8.7 8.8 8.2 9.9 10.1 9.7 10 10.9 11.8 10.3 12.2 11.4 13.4 10.9 13.7 12.4 12.3 13.1 12.6 13.7 13.9 13.2 13.3 15.8 14.2 15.4 14.4 16.7 15 16 15.6 16.7 15.8 15.4 16.7 15.8 16.1 13.2 17.4 13.7 17.7 13.1 16.3 12.4 16.6 10.9 17.8 11.4 18.2 10.3 20 10.9 19.9 9.7 21.8 9.9 21.3 8.8 23.1 8.7 22.2 7.8 23.9 7.4 22.8 6.6 24.3 6 23 5.4 24.4 4.5 23 4.2 24.2 3 22.2 3.5 20.1 4.6 18.1 6 17.1 6.7 17.5 5.7 18 4.9 18.1 4.4 19.1 4.2 18.2 3.5 17.4 3.5 16.8 4.1 16.3 5 15.8 5.9z"/></svg>',
   el: '<svg class="flag" viewBox="0 0 30 20" aria-hidden="true"><rect width="30" height="20" fill="#0D5EAF"/><rect y="2.22" width="30" height="2.22" fill="#fff"/><rect y="6.67" width="30" height="2.22" fill="#fff"/><rect y="11.11" width="30" height="2.22" fill="#fff"/><rect y="15.56" width="30" height="2.22" fill="#fff"/><rect width="11.11" height="11.11" fill="#0D5EAF"/><rect x="4.44" width="2.22" height="11.11" fill="#fff"/><rect y="4.44" width="11.11" height="2.22" fill="#fff"/></svg>',
 };
 
@@ -1493,7 +1493,15 @@ function onKey(ev) {
   }
   if (sess && sess.ended && ev.key === 'Enter') { if (ev.target.tagName === 'BUTTON') return; ev.preventDefault(); closeSession(); return; }
   if (ev.key === 'Escape') { closeSheet(); if ($('#menu')) { $('#menu').remove(); $('#course-btn')?.focus(); } }
+  const m = $('#menu');
+  if (m && /^(ArrowDown|ArrowUp|Home|End)$/.test(ev.key)) {
+    const bs = [...m.querySelectorAll('button')], i = bs.indexOf(document.activeElement);
+    const n = ev.key === 'Home' ? 0 : ev.key === 'End' ? bs.length - 1 : Math.min(bs.length - 1, Math.max(0, i + (ev.key === 'ArrowDown' ? 1 : -1)));
+    ev.preventDefault(); bs[n].focus({ preventScroll: true }); bs[n].scrollIntoView({ block: 'nearest' });
+  }
 }
+let menuW = globalThis.innerWidth;
+globalThis.addEventListener?.('resize', () => { if (innerWidth !== menuW) { menuW = innerWidth; $('#menu')?.remove(); } });
 
 // ================= main views =================
 let view = 'learn';
@@ -1932,8 +1940,11 @@ function courseMenu() {
   m.id = 'menu'; m.className = 'menu';
   m.style.top = `${b.bottom + 8}px`; m.style.left = `${Math.max(8, b.left)}px`;
   m.innerHTML = ORDER.map(id => { const c = courseOf(id); return `<button data-course="${id}" class="${id === S.course ? 'on' : ''}">${FLAG[id]}<span><b>${esc(c.name)}</b><small>${Math.round(courseProgress(c) * 100)}% complete</small></span></button>`; }).join('');
+  m.style.maxHeight = `${Math.max(160, innerHeight - b.bottom - 16)}px`;
   document.body.appendChild(m);
-  m.querySelector('button').focus();
+  const on = m.querySelector('.on') || m.querySelector('button');
+  on.scrollIntoView({ block: 'nearest' });
+  on.focus({ preventScroll: true });
 }
 let toastT;
 function toast(msg) {
