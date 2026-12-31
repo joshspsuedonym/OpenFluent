@@ -35,5 +35,9 @@ window.OL_MANIFEST = {
     name: 'Ukrainian', native: 'Українська', color: '#0b6bcb', tts: ['uk-UA', 'uk'], sample: 'привіт', units: 60, lessons: 3,
     files: ['uk.js', 'uk-a2.js', 'uk-b1.js', 'uk-b2.js', 'uk-c1.js', 'uk-c2.js', 'uk-read.js', 'uk-words.js', 'uk-read2.js', 'uk-read3.js'],
   },
+  bg: {
+    name: 'Bulgarian', native: 'Български', color: '#166534', tts: ['bg-BG', 'bg'], sample: 'здравей', units: 60, lessons: 3,
+    files: ['bg.js', 'bg-a2.js', 'bg-b1.js', 'bg-b2.js', 'bg-c1.js', 'bg-c2.js', 'bg-read.js', 'bg-words.js', 'bg-read2.js', 'bg-read3.js', 'bg-grammar.js'],
+  },
 };
 for (const [id, m] of Object.entries(window.OL_MANIFEST)) m.id = id;
