@@ -1,0 +1,118 @@
+// OpenFluent Lithuanian reading texts. Positions are used for saved progress.
+(() => {
+const C = window.OL_COURSES.lt;
+C.readings = C.readings || [];
+C.readings.push(
+  { title: "Langas į kiemą", en: "A window onto the yard", lv: "B1", u: 20, lines: [
+    ["Kai ieškojau buto, turėjau vieną sąlygą.", "When I was looking for a flat I had one condition."],
+    ["Norėjau lango į tylų kiemą.", "I wanted a window facing a quiet courtyard."],
+    ["Savininkas parodė mažą butą prie parko.", "The owner showed me a small flat by the park."],
+    ["Kieme stovėjo tik suolas.", "There was only a bench in the yard."],
+    ["Sutartį pasirašiau tą pačią dieną.", "I signed the contract that very day."],
+    ["Šeštadienį mane pažadino muzika.", "On Saturday music woke me up."],
+    ["Ant suolo sėdėjo trys kaimynai.", "Three neighbours were sitting on the bench."],
+    ["Vienas grojo, kiti du dainavo.", "One was playing music and the other two were singing."],
+    ["Atidariau langą ir norėjau paprašyti tylos.", "I opened the window intending to ask for quiet."],
+    ["Bet jie kaip tik pradėjo mano mėgstamiausią dainą.", "But they had just started my favourite song."],
+  ], q: [
+    ["What mattered most at first?",["Quiet", "Space", "Price"]],
+    ["Who made the music?",["Neighbours", "Students", "Children"]],
+    ["Why hesitate to complain?",["A favourite song", "A closed window", "A lost contract"]],
+  ] },
+  { title: "Lėta diena", en: "A slow day", lv: "B1", u: 29, lines: [
+    ["Sekmadienį nusprendžiau niekur neskubėti.", "On Sunday I decided not to rush anywhere."],
+    ["Telefoną palikau namie.", "I left my phone at home."],
+    ["Iki upės nuėjau pėsčiomis.", "I walked to the river."],
+    ["Ten radau seną vyrą su knyga.", "There I found an old man with a book."],
+    ["Jis paklausė, kiek valandų.", "He asked me the time."],
+    ["Nežinojau.", "I did not know."],
+    ["Pirmą kartą per savaitę dėl to nesijaudinau.", "For the first time in a week that did not worry me."],
+    ["Vyras pasiūlė prisėsti.", "The man suggested I sit down."],
+    ["Ilgai kalbėjomės apie knygas.", "We talked about books for a long time."],
+    ["Grįžęs namo radau tik vieną žinutę apie tai, kaip taupyti laiką.", "Back home I found just one message about how to save time."],
+  ], q: [
+    ["What stayed at home?",["A phone", "A dog", "A book"]],
+    ["What did the man ask for?",["The time", "Directions", "Money"]],
+    ["Why is the message ironic?",["He had stopped watching the clock", "He lost a book", "He was working"]],
+  ] },
+  { title: "Bendra lentyna", en: "A shared shelf", lv: "B1", u: 25, lines: [
+    ["Prie mūsų namo atsirado lentyna.", "A shelf appeared by our building."],
+    ["Ant jos kaimynė paliko tris knygas.", "A neighbour left three books on it."],
+    ["Šalia buvo užrašas.", "Beside them was a note."],
+    ["Imk, skaityk, grąžink arba palik kitą.", "Take one, read it, return it or leave another."],
+    ["Po savaitės lentyna buvo pilna.", "After a week the shelf was full."],
+    ["Tada pradėjo lyti.", "Then it began to rain."],
+    ["Vaikai uždengė knygas savo paltais.", "The children covered the books with their coats."],
+    ["Meistras iš pirmo aukšto pagamino stogelį.", "A craftsman from the first floor made a small roof."],
+    ["Dabar lentyna turi net vardą.", "Now the shelf even has a name."],
+    ["Vadina ją mažąja biblioteka.", "They call it the little library."],
+  ], q: [
+    ["How did it start?",["Three books", "A roof", "A sale"]],
+    ["What threatened the books?",["Rain", "Heat", "Wind"]],
+    ["Who made the roof?",["A resident", "The children", "A librarian"]],
+  ] },
+  { title: "Tuščias vokas", en: "An empty envelope", lv: "B1", u: 23, lines: [
+    ["Per gimtadienį brolis man padavė voką.", "On my birthday my brother handed me an envelope."],
+    ["Vokas buvo tuščias.", "The envelope was empty."],
+    ["Pamaniau, kad jis pamiršo įdėti dovaną.", "I thought he had forgotten to put the gift inside."],
+    ["Brolis tik nusišypsojo.", "My brother just smiled."],
+    ["Jis liepė perskaityti adresą.", "He told me to read the address."],
+    ["Tai buvo mūsų senelių namas kaime.", "It was our grandparents' house in the country."],
+    ["Ten nebuvome nuo vaikystės.", "We had not been there since childhood."],
+    ["Prie durų laukė jo automobilis.", "His car was waiting by the door."],
+    ["Kelionė truko vos valandą.", "The trip took barely an hour."],
+    ["Apie ją kalbėjome dar metus.", "We talked about it for another year."],
+  ], q: [
+    ["What was inside?",["Nothing", "A ticket", "A photo"]],
+    ["What gave away the plan?",["The address", "The stamp", "The date"]],
+    ["What was the gift?",["A trip", "A car", "A new house"]],
+  ] },
+  { title: "Maža sala", en: "A small island", lv: "B1", u: 28, lines: [
+    ["Vaikystėje svajojau gyventi saloje.", "As a child I dreamt of living on an island."],
+    ["Įsivaizdavau jūrą ir baltą namą.", "I imagined the sea and a white house."],
+    ["Kai užaugau, tapau mokytoja.", "When I grew up I became a teacher."],
+    ["Kartą klasėje kalbėjome apie svajones.", "One day we talked about dreams in class."],
+    ["Papasakojau vaikams apie salą.", "I told the children about the island."],
+    ["Kitą rytą ant mano stalo stovėjo baltas namelis.", "The next morning a little white house stood on my desk."],
+    ["Aplink jį buvo mėlynas popierius.", "There was blue paper around it."],
+    ["Pro mažą langą mačiau net save.", "I could even see myself through a tiny window."],
+    ["Vaikai klausė, ar man ten patinka.", "The children asked whether I liked it there."],
+    ["Pasakiau, kad trūksta tik mokyklos.", "I said all it needed was a school."],
+  ], q: [
+    ["What had the teacher dreamt of?",["Island life", "Teaching abroad", "A boat"]],
+    ["What represented water?",["Blue paper", "A glass", "A painting"]],
+    ["What did she miss?",["A school", "A shop", "A forest"]],
+  ] },
+  { title: "Ne tas dydis", en: "The wrong size", lv: "B1", u: 22, lines: [
+    ["Internetu užsakiau mažą stalą.", "I ordered a small table online."],
+    ["Parduotuvė atsiuntė didžiulę dėžę.", "The shop sent an enormous box."],
+    ["Net neatidaręs paskambinau į parduotuvę.", "I called the shop without even opening it."],
+    ["Paaiškinau, kad toks stalas netilps į virtuvę.", "I explained that a table that size would not fit in the kitchen."],
+    ["Pardavėja paprašė atidaryti dėžę.", "The sales assistant asked me to open the box."],
+    ["Viduje radau antrą dėžę.", "Inside I found a second box."],
+    ["Joje buvo dar viena.", "There was another one inside it."],
+    ["Pagaliau pamačiau stalą.", "At last I saw the table."],
+    ["Dydis buvo kaip tik.", "The size was just right."],
+    ["Tik dėžėms virtuvėje vietos neužteko.", "Only the boxes would not fit in the kitchen."],
+  ], q: [
+    ["Why did he call?",["The box looked huge", "The order was late", "The colour was wrong"]],
+    ["How many boxes were there?",["Three", "Two", "One"]],
+    ["What actually fit?",["The table", "All the boxes", "Only the outer box"]],
+  ] },
+);
+
+Object.assign(C.gloss, {
+  "kai": "when", "ieškojau": "I was seeking", "buto": "flat", "turėjau": "I had", "vieną": "one", "sąlygą": "condition", "norėjau": "I wanted", "tylų": "quiet", "parodė": "showed", "parko": "park",
+  "stovėjo": "stood", "suolas": "bench", "pasirašiau": "I signed", "pačią": "same", "pažadino": "woke up", "suolo": "bench", "kaimynai": "neighbours", "grojo": "played music", "kiti": "others", "dainavo": "sang",
+  "paprašyti": "to ask for", "mėgstamiausią": "favourite", "sekmadienį": "on Sunday", "nusprendžiau": "I decided", "neskubėti": "not to hurry", "palikau": "I left", "nuėjau": "I went", "pėsčiomis": "on foot", "seną": "old", "vyrą": "man",
+  "nežinojau": "I did not know", "nesijaudinau": "I did not worry", "vyras": "man", "prisėsti": "to sit down", "ilgai": "for a long time", "kalbėjomės": "we talked", "grįžęs": "having returned", "laiką": "time", "atsirado": "appeared", "lentyna": "shelf",
+  "kaimynė": "neighbour", "šalia": "beside", "užrašas": "inscription", "imk": "take", "skaityk": "read", "grąžink": "return", "arba": "or", "palik": "leave", "savaitės": "week", "pilna": "full",
+  "uždengė": "covered", "paltais": "with coats", "pirmo": "first", "aukšto": "floor", "pagamino": "made", "stogelį": "small roof", "vardą": "name", "vadina": "call", "ją": "her / it", "mažąja": "little",
+  "padavė": "handed", "voką": "envelope", "tuščias": "empty", "pamaniau": "I thought", "pamiršo": "forgot", "dovaną": "gift", "nusišypsojo": "smiled", "perskaityti": "to read through", "senelių": "grandparents", "namas": "house",
+  "nebuvome": "we had not been", "vaikystės": "childhood", "automobilis": "car", "kalbėjome": "we talked", "svajojau": "I dreamt", "gyventi": "to live", "saloje": "on an island", "įsivaizdavau": "I imagined", "jūrą": "sea", "baltą": "white",
+  "tapau": "I became", "klasėje": "in class", "svajones": "dreams", "papasakojau": "I told", "salą": "island", "rytą": "morning", "baltas": "white", "namelis": "little house", "aplink": "around", "mėlynas": "blue",
+  "popierius": "paper", "pro": "through", "save": "oneself", "klausė": "asked", "pasakiau": "I said", "mokyklos": "school", "internetu": "online", "užsakiau": "I ordered", "stalą": "table", "didžiulę": "enormous",
+  "dėžę": "box", "neatidaręs": "without opening", "parduotuvę": "shop", "paaiškinau": "I explained", "toks": "such", "netilps": "will not fit", "pardavėja": "sales assistant", "atidaryti": "to open", "viduje": "inside", "antrą": "second",
+  "joje": "in it", "pamačiau": "I saw", "dėžėms": "for the boxes", "vietos": "space", "neužteko": "was not enough",
+});
+})();

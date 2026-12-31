@@ -2,7 +2,7 @@
 
 Guide for AI coding agents (and people) changing or forking this repo. Read it before editing.
 
-OpenFluent is a free language-learning web app: Serbian (Cyrillic), Russian, Mandarin Chinese, French, Spanish, Polish, Ukrainian, Bulgarian, Macedonian, Croatian, Bosnian, Greek, Slovenian and Romanian, from CEFR A1 to C2. Live at https://joshspsuedonym.github.io/OpenFluent/.
+OpenFluent is a free language-learning web app: Serbian (Cyrillic), Russian, Mandarin Chinese, French, Spanish, Polish, Ukrainian, Bulgarian, Macedonian, Croatian, Bosnian, Greek, Slovenian, Romanian and Lithuanian, from CEFR A1 to C2. Live at https://joshspsuedonym.github.io/OpenFluent/.
 
 ## Layout
 
