@@ -1,0 +1,137 @@
+// OpenFluent: Greek reading texts, part 1 (A1–A2).
+// Never reorder: progress refers to reading texts by position.
+(() => {
+const C = window.OL_COURSES.el;
+C.readings = C.readings || [];
+C.readings.push(
+  { title: 'Η γάτα του γείτονα', en: "The neighbour's cat", lv: 'A1', u: 4, lines: [
+    ['Κάθε πρωί μια γκρι γάτα έρχεται στην κουζίνα μου.', 'Every morning a grey cat comes into my kitchen.'],
+    ['Δεν είναι η γάτα μου.', 'It is not my cat.'],
+    ['Είναι η γάτα του γείτονά μου, του κυρίου Αντώνη.', 'It is the cat of my neighbour, Mr Antonis.'],
+    ['Η γάτα τη λένε Πρόεδρο και είναι πολύ χοντρή.', 'The cat is called President and she is very fat.'],
+    ['Ο Πρόεδρος πίνει γάλα και τρώει λίγο ψάρι.', 'President drinks milk and eats a little fish.'],
+    ['Μετά κοιμάται στην καρέκλα μου.', 'Then she sleeps on my chair.'],
+    ['Μια μέρα μιλάω με τον κύριο Αντώνη.', 'One day I talk to Mr Antonis.'],
+    ['«Η γάτα σας τρώει πρωινό στο σπίτι μου», λέω.', '“Your cat eats breakfast at my house,” I say.'],
+    ['«Και σε σας;» ρωτάει ο γείτονας.', '“At yours too?” asks the neighbour.'],
+    ['«Τρώει σε μένα, στον φούρνο και στην κυρία του τρίτου ορόφου.»', '“She eats at my place, at the bakery and at the lady’s on the third floor.”'],
+    ['Τώρα καταλαβαίνω γιατί ο Πρόεδρος είναι τόσο χοντρός.', 'Now I understand why President is so fat.'],
+  ], q: [['Whose cat is it?', ["The neighbour's", "The narrator's", "The baker's"]], ['Where does she sleep?', ['On a chair', 'On the bed', 'In the garden']], ['Why is she so fat?', ['She eats in many places', 'She never sleeps', 'She is old']]] },
+
+  { title: 'Σάββατο στη λαϊκή', en: 'A Saturday at the street market', lv: 'A1', u: 6, lines: [
+    ['Το Σάββατο πάω στη λαϊκή με τη γιαγιά μου.', 'On Saturday I go to the street market with my grandmother.'],
+    ['Η λαϊκή είναι μεγάλη και έχει πολλά χρώματα.', 'The market is big and has lots of colours.'],
+    ['Η γιαγιά αγοράζει ντομάτες, κρεμμύδια και ψωμί.', 'Grandma buys tomatoes, onions and bread.'],
+    ['Πάντα ρωτάει την τιμή.', 'She always asks the price.'],
+    ['«Πόσο κάνουν τα μήλα;»', '“How much are the apples?”'],
+    ['«Δύο ευρώ το κιλό, κυρία μου.»', '“Two euros a kilo, madam.”'],
+    ['«Είναι ακριβά», λέει η γιαγιά και πάει παρακάτω.', '“They are expensive,” says Grandma and walks on.'],
+    ['Ο πωλητής φωνάζει: «Εντάξει, ένα ευρώ και πενήντα!»', 'The seller shouts: “All right, one euro fifty!”'],
+    ['Η γιαγιά γυρίζει και παίρνει δύο κιλά.', 'Grandma comes back and takes two kilos.'],
+    ['Μετά πίνουμε καφέ και τρώμε κουλουράκια.', 'Then we drink coffee and eat biscuits.'],
+    ['Η γιαγιά μου είναι η καλύτερη πελάτισσα της λαϊκής.', 'My grandmother is the best customer at the market.'],
+  ], q: [['Who does the narrator go with?', ['Grandma', 'Mum', 'A friend']], ['How much are the apples at first?', ['Two euros a kilo', 'One euro a kilo', 'Five euros a kilo']], ['How many kilos does Grandma take?', ['Two', 'One', 'Five']]] },
+
+  { title: 'Ο καιρός στο νησί', en: 'The weather on the island', lv: 'A1', u: 9, lines: [
+    ['Μένω σε ένα μικρό νησί στο Αιγαίο.', 'I live on a small island in the Aegean.'],
+    ['Το καλοκαίρι κάνει πολλή ζέστη.', 'In summer it is very hot.'],
+    ['Ο ήλιος λάμπει κάθε μέρα και η θάλασσα είναι ζεστή.', 'The sun shines every day and the sea is warm.'],
+    ['Τον Αύγουστο φυσάει δυνατός αέρας, το μελτέμι.', 'In August a strong wind blows, the meltemi.'],
+    ['Τότε τα πλοία μερικές φορές δεν φεύγουν.', 'Then the boats sometimes do not leave.'],
+    ['Το φθινόπωρο είναι το αγαπημένο μου.', 'Autumn is my favourite.'],
+    ['Δεν έχει τουρίστες και η θάλασσα είναι ακόμα ζεστή.', 'There are no tourists and the sea is still warm.'],
+    ['Τον χειμώνα βρέχει πολύ και κάνει λίγο κρύο.', 'In winter it rains a lot and it is a little cold.'],
+    ['Χιόνι δεν έχουμε σχεδόν ποτέ.', 'We almost never have snow.'],
+    ['Πέρσι όμως χιόνισε μία μέρα και όλα τα παιδιά βγήκαν έξω.', 'But last year it snowed one day and all the children went outside.'],
+    ['Ήταν η πιο ωραία μέρα του χρόνου.', 'It was the most beautiful day of the year.'],
+  ], q: [['Where does the narrator live?', ['On a small island', 'In Athens', 'In the mountains']], ['What is the meltemi?', ['A strong wind', 'A festival', 'A kind of fish']], ['What happened last year?', ['It snowed one day', 'There was a flood', 'The boats stopped all winter']]] },
+
+  { title: 'Η καινούργια δουλειά της Άννας', en: "Anna's new job", lv: 'A2', u: 14, lines: [
+    ['Η Άννα είναι είκοσι τριών χρονών και ψάχνει δουλειά.', 'Anna is twenty-three and is looking for a job.'],
+    ['Μια μέρα βλέπει μια αγγελία στο ίντερνετ.', 'One day she sees an advert on the internet.'],
+    ['Ένα ξενοδοχείο στη Ρόδο ψάχνει υπάλληλο για τη ρεσεψιόν.', 'A hotel in Rhodes is looking for a receptionist.'],
+    ['Η Άννα μιλάει αγγλικά και γερμανικά, άρα στέλνει το βιογραφικό της.', 'Anna speaks English and German, so she sends her CV.'],
+    ['Την επόμενη εβδομάδα έχει συνέντευξη στο τηλέφωνο.', 'The next week she has an interview on the phone.'],
+    ['Ο διευθυντής ρωτάει για την εμπειρία της.', 'The manager asks about her experience.'],
+    ['«Δεν έχω πολλή εμπειρία, αλλά μαθαίνω γρήγορα», λέει η Άννα.', '“I do not have much experience, but I learn fast,” says Anna.'],
+    ['Δύο μέρες μετά παίρνει ένα μέιλ: πήρε τη δουλειά!', 'Two days later she gets an email: she got the job!'],
+    ['Ο μισθός δεν είναι μεγάλος, αλλά έχει δωμάτιο και φαγητό.', 'The salary is not big, but it includes a room and food.'],
+    ['Το ωράριο είναι δύσκολο: δουλεύει βάρδιες, και πρωί και βράδυ.', 'The hours are hard: she works shifts, both mornings and evenings.'],
+    ['Όμως στα διαλείμματα κολυμπάει στη θάλασσα, και είναι ευτυχισμένη.', 'But on her breaks she swims in the sea, and she is happy.'],
+  ], q: [['Where is the hotel?', ['In Rhodes', 'In Athens', 'In Crete']], ['What does Anna say about her experience?', ['She has little but learns fast', 'She has a lot', 'She worked in a hotel before']], ['What does she do on her breaks?', ['She swims in the sea', 'She sleeps', 'She studies German']]] },
+
+  { title: 'Στον γιατρό', en: 'At the doctor’s', lv: 'A2', u: 11, lines: [
+    ['Από την Κυριακή ο Πέτρος δεν νιώθει καλά.', 'Since Sunday Petros has not been feeling well.'],
+    ['Έχει πυρετό, βήχα και τον πονάει ο λαιμός του.', 'He has a fever, a cough and a sore throat.'],
+    ['Τη Δευτέρα δεν πηγαίνει στη δουλειά και κλείνει ραντεβού με τον γιατρό.', 'On Monday he does not go to work and makes an appointment with the doctor.'],
+    ['Ο γιατρός τον εξετάζει και του λέει ότι έχει γρίπη.', 'The doctor examines him and tells him he has the flu.'],
+    ['«Χρειάζεστε ξεκούραση, πολύ νερό και ζεστό τσάι», λέει.', '“You need rest, lots of water and hot tea,” he says.'],
+    ['Του γράφει μια συνταγή για χάπια για τον πυρετό.', 'He writes him a prescription for pills for the fever.'],
+    ['«Και πρέπει να σταματήσετε το κάπνισμα», προσθέτει.', '“And you must stop smoking,” he adds.'],
+    ['Ο Πέτρος πηγαίνει στο φαρμακείο και μετά στο σπίτι.', 'Petros goes to the pharmacy and then home.'],
+    ['Μένει στο κρεβάτι τρεις μέρες και βλέπει ταινίες.', 'He stays in bed for three days and watches films.'],
+    ['Την Πέμπτη νιώθει πολύ καλύτερα.', 'On Thursday he feels much better.'],
+    ['Πετάει τα τσιγάρα του και πάει μια μεγάλη βόλτα στο πάρκο.', 'He throws away his cigarettes and goes for a long walk in the park.'],
+  ], q: [['What does Petros have?', ['The flu', 'A broken leg', 'A toothache']], ['What else does the doctor tell him?', ['To stop smoking', 'To go to the gym', 'To eat more meat']], ['When does he feel better?', ['On Thursday', 'On Monday', 'After two weeks']]] },
+
+  { title: 'Το πλοίο για τη Νάξο', en: 'The boat to Naxos', lv: 'A2', u: 12, lines: [
+    ['Ο Μαρκ και η Τζούλια θέλουν να πάνε στη Νάξο.', 'Mark and Julia want to go to Naxos.'],
+    ['Αγοράζουν εισιτήρια για το πλοίο των επτά το πρωί από τον Πειραιά.', 'They buy tickets for the seven o’clock morning boat from Piraeus.'],
+    ['Ξυπνάνε στις πέντε και παίρνουν ταξί για το λιμάνι.', 'They get up at five and take a taxi to the port.'],
+    ['Το λιμάνι είναι τεράστιο και έχει πολλά πλοία.', 'The port is huge and there are many boats.'],
+    ['Δεν ξέρουν ποιο είναι το δικό τους και ρωτάνε έναν ναύτη.', 'They do not know which one is theirs and they ask a sailor.'],
+    ['«Η Νάξος; Πύλη οχτώ, αλλά έχει καθυστέρηση μία ώρα», λέει.', '“Naxos? Gate eight, but it is delayed by one hour,” he says.'],
+    ['Περιμένουν σε μια καφετέρια και τρώνε τυρόπιτα.', 'They wait in a café and eat cheese pie.'],
+    ['Στις οχτώ μπαίνουν επιτέλους στο πλοίο.', 'At eight they finally get on the boat.'],
+    ['Το ταξίδι κρατάει πέντε ώρες, αλλά η θέα είναι υπέροχη.', 'The journey takes five hours, but the view is wonderful.'],
+    ['Βλέπουν δελφίνια κοντά στην Πάρο.', 'They see dolphins near Paros.'],
+    ['Όταν φτάνουν στη Νάξο, η Τζούλια λέει: «Αξίζει κάθε λεπτό της καθυστέρησης!»', 'When they arrive in Naxos, Julia says: “It is worth every minute of the delay!”'],
+  ], q: [['Where does the boat leave from?', ['Piraeus', 'Rafina', 'Naxos']], ['How late is the boat?', ['One hour', 'Five hours', 'It is on time']], ['What do they see near Paros?', ['Dolphins', 'A storm', 'Another boat']]] },
+
+  { title: 'Χωρίς κινητό', en: 'Without a phone', lv: 'A2', u: 19, lines: [
+    ['Την περασμένη εβδομάδα το κινητό μου χάλασε.', 'Last week my phone broke.'],
+    ['Η οθόνη έσπασε και η μπαταρία δεν φόρτιζε.', 'The screen cracked and the battery would not charge.'],
+    ['Ο τεχνικός μού είπε ότι χρειάζεται πέντε μέρες για να το φτιάξει.', 'The technician told me he needed five days to fix it.'],
+    ['Στην αρχή ήμουν πολύ αγχωμένη.', 'At first I was very stressed.'],
+    ['Πώς θα στέλνω μηνύματα; Πώς θα βρίσκω τους δρόμους χωρίς χάρτη;', 'How would I send messages? How would I find my way without a map?'],
+    ['Τη δεύτερη μέρα αγόρασα μια εφημερίδα και ένα βιβλίο.', 'On the second day I bought a newspaper and a book.'],
+    ['Στο μετρό διάβαζα, αντί να κοιτάζω την οθόνη.', 'On the metro I read, instead of looking at a screen.'],
+    ['Το βράδυ τηλεφωνούσα στους φίλους μου από το σταθερό.', 'In the evening I phoned my friends from the landline.'],
+    ['Η μητέρα μου ήταν πολύ χαρούμενη, γιατί μιλούσαμε κάθε μέρα.', 'My mother was very happy, because we talked every day.'],
+    ['Την πέμπτη μέρα πήρα πίσω το κινητό.', 'On the fifth day I got the phone back.'],
+    ['Το έχω ακόμα, αλλά τώρα το κλείνω κάθε βράδυ στις εννιά.', 'I still have it, but now I switch it off every evening at nine.'],
+  ], q: [['What was wrong with the phone?', ['The screen cracked and the battery would not charge', 'It was stolen', 'It fell into the sea']], ['What did she buy on the second day?', ['A newspaper and a book', 'A new phone', 'A map']], ['What does she do now?', ['She switches it off at nine', 'She never uses it', 'She bought a second phone']]] },
+
+  { title: 'Ο παππούς μου ο ψαράς', en: 'My grandfather the fisherman', lv: 'A2', u: 18, lines: [
+    ['Ο παππούς μου γεννήθηκε σε ένα χωριό δίπλα στη θάλασσα.', 'My grandfather was born in a village by the sea.'],
+    ['Από μικρό παιδί πήγαινε για ψάρεμα με τον πατέρα του.', 'From a young child he went fishing with his father.'],
+    ['Είχαν μια μικρή μπλε βάρκα που τη λέγανε «Ελπίδα».', 'They had a small blue boat called “Hope”.'],
+    ['Κάθε πρωί ξυπνούσαν στις τέσσερις και έβγαιναν στη θάλασσα.', 'Every morning they woke up at four and went out to sea.'],
+    ['Το μεσημέρι πουλούσαν τα ψάρια στην πλατεία του χωριού.', 'At midday they sold the fish in the village square.'],
+    ['Όταν ήταν είκοσι χρονών, γνώρισε τη γιαγιά μου στο πανηγύρι.', 'When he was twenty, he met my grandmother at the festival.'],
+    ['Παντρεύτηκαν τον επόμενο χρόνο και έκαναν τέσσερα παιδιά.', 'They married the next year and had four children.'],
+    ['Κανένα από τα παιδιά δεν έγινε ψαράς.', 'None of the children became a fisherman.'],
+    ['Όλοι έφυγαν για την Αθήνα, για να σπουδάσουν.', 'They all left for Athens, to study.'],
+    ['Τώρα ο παππούς είναι ογδόντα χρονών, αλλά ακόμα βγαίνει με τη βάρκα κάθε Κυριακή.', 'Now Grandpa is eighty, but he still goes out in the boat every Sunday.'],
+    ['Και κάθε Κυριακή τρώμε όλοι μαζί φρέσκο ψάρι.', 'And every Sunday we all eat fresh fish together.'],
+  ], q: [['What was the boat called?', ['Hope', 'Freedom', 'Maria']], ['Where did he meet Grandma?', ['At the festival', 'At the market', 'In Athens']], ['What does he still do every Sunday?', ['He goes out in the boat', 'He goes to Athens', 'He sells fish in the square']]] },
+);
+
+Object.assign(C.gloss, {
+  'γείτονά': 'neighbour (γείτονά μου = my neighbour)', 'κυρίου': 'of Mr', 'αντώνη': 'Antonis', 'πρόεδρο': 'President (object form)', 'πρόεδρος': 'President', 'χοντρή': 'fat',
+  'χοντρός': 'fat', 'πίνει': 'drinks', 'καρέκλα': 'chair', 'κύριο': 'Mr (object form)', 'ρωτάει': 'asks', 'τρίτου': 'third',
+  'χρώματα': 'colours', 'αγοράζει': 'buys', 'ακριβά': 'expensive', 'παρακάτω': 'further on', 'πωλητής': 'seller', 'φωνάζει': 'shouts',
+  'κουλουράκια': 'biscuits', 'πελάτισσα': 'customer (woman)', 'λαϊκής': 'of the street market', 'λάμπει': 'shines', 'αύγουστο': 'August', 'μελτέμι': 'meltemi (summer wind)',
+  'μερικές': 'some (μερικές φορές = sometimes)', 'σχεδόν': 'almost', 'χιόνισε': 'it snowed', 'βγήκαν': 'went out', 'τριών': 'three (genitive)', 'ψάχνει': 'looks for',
+  'υπάλληλο': 'employee', 'γερμανικά': 'German', 'στέλνει': 'sends', 'βάρδιες': 'shifts', 'διαλείμματα': 'breaks', 'κολυμπάει': 'swims',
+  'πέτρος': 'Petros', 'νιώθει': 'feels', 'γρίπη': 'flu', 'χρειάζεστε': '(you) need', 'ξεκούραση': 'rest', 'χάπια': 'pills',
+  'σταματήσετε': '(you) stop', 'προσθέτει': 'adds', 'ταινίες': 'films', 'πετάει': 'throws away', 'τσιγάρα': 'cigarettes', 'τζούλια': 'Julia',
+  'αγοράζουν': 'buy', 'ξυπνάνε': 'wake up', 'παίρνουν': 'take', 'τεράστιο': 'huge', 'ρωτάνε': 'ask', 'ναύτη': 'sailor',
+  'νάξος': 'Naxos', 'πύλη': 'gate', 'περιμένουν': 'wait', 'καφετέρια': 'café', 'τυρόπιτα': 'cheese pie', 'επιτέλους': 'finally',
+  'δελφίνια': 'dolphins', 'φτάνουν': 'arrive', 'λεπτό': 'minute', 'καθυστέρησης': 'of the delay', 'φόρτιζε': 'charged', 'φτιάξει': '(to) fix',
+  'μηνύματα': 'messages', 'βρίσκω': '(I) find', 'διάβαζα': '(I) read, used to read', 'κοιτάζω': '(I) look at', 'τηλεφωνούσα': '(I) used to phone', 'σταθερό': 'landline',
+  'μιλούσαμε': '(we) talked', 'ψάρεμα': 'fishing', 'πατέρα': 'father (object form)', 'βάρκα': 'boat', 'λέγανε': '(they) called', 'ξυπνούσαν': '(they) woke up',
+  'έβγαιναν': '(they) went out', 'πουλούσαν': '(they) sold', 'ψάρια': 'fish (plural)', 'χωριού': 'of the village', 'γνώρισε': 'met', 'παντρεύτηκαν': 'got married',
+  'έφυγαν': 'left', 'σπουδάσουν': '(to) study', 'φρέσκο': 'fresh',
+});
+})();

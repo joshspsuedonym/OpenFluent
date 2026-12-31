@@ -106,7 +106,8 @@ for (const id of Object.keys(MANIFEST)) {
           const t = a.slice(1);
           if (tgt.has(t)) warn(`${id} duplicate alternative ${a}`);
           tgt.add(t);
-          if (a[0] === '~' && !/[.!?。！？]$/.test(t)) err(`${id} alternative sentence should end with punctuation: ${a}`);
+          if (a[0] === '~' && !(fr || own !== OWN.grk ? /[.!?。！？]$/ : /[.!?;]$/).test(t))   // a Greek question ends in ;
+          err(`${id} alternative sentence should end with punctuation: ${a}`);
         });
       });
     });
