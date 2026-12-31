@@ -1,7 +1,7 @@
 // OpenFluent service worker: keeps the app working offline. Files are served from the cache
 // and refreshed from the network in the background, so an update shows on the next visit.
 // tests/validate.mjs checks that FILES lists every script and stylesheet in index.html.
-const V = 'openfluent-24';
+const V = 'openfluent-25';
 const FILES = [
   './',
   'index.html',
@@ -119,6 +119,17 @@ const FILES = [
   'js/courses/hr-read2.js',
   'js/courses/hr-read3.js',
   'js/courses/hr-grammar.js',
+  'js/courses/bs.js',
+  'js/courses/bs-a2.js',
+  'js/courses/bs-b1.js',
+  'js/courses/bs-b2.js',
+  'js/courses/bs-c1.js',
+  'js/courses/bs-c2.js',
+  'js/courses/bs-read.js',
+  'js/courses/bs-words.js',
+  'js/courses/bs-read2.js',
+  'js/courses/bs-read3.js',
+  'js/courses/bs-grammar.js',
   'js/grammar.js',
   'js/grammar-ext.js',
   'js/grammar-b2.js',
