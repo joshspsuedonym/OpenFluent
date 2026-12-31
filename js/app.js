@@ -1547,7 +1547,7 @@ function viewWelcome() {
   return `<div class="welcome">
     <div class="wel-hero">
       <div class="logo big">${I.fish}<span>OpenFluent</span></div>
-      <h1>Learn Serbian, Russian, Chinese, French, Spanish, Polish or Ukrainian, a few minutes a day.</h1>
+      <h1>Learn ${ORDER.length > 7 ? `any of ${ORDER.length} languages` : ORDER.map(id => META[id].name).join(', ').replace(/, ([^,]+)$/, ' or $1')}, a few minutes a day.</h1>
       <p>Free, open and without an account. Pick a language and start.</p>
     </div>
     <h2 class="wel-h">I want to learn</h2>
