@@ -4,7 +4,7 @@
 
 [![Screenshot of OpenFluent](.github/screenshot.png)](https://joshspsuedonym.github.io/OpenFluent/)
 
-Free, offline language courses for **Serbian**, **Russian**, **Mandarin Chinese**, **French**, **Spanish**, **Polish**, **Ukrainian**, **Bulgarian**, **Macedonian**, **Croatian**, **Bosnian**, **Greek**, **Slovenian**, **Romanian**, **Lithuanian** and **Albanian**.
+Free, offline language courses for **Serbian**, **Russian**, **Mandarin Chinese**, **French**, **Spanish**, **Polish**, **Ukrainian**, **Bulgarian**, **Macedonian**, **Croatian**, **Bosnian**, **Greek**, **Slovenian**, **Romanian**, **Lithuanian**, **Albanian** and **Latvian**.
 
 > [!WARNING]
 > **This project is vibe-coded: the app and all of the course content were written with an AI model (Claude), and mistakes are likely.**
@@ -19,7 +19,7 @@ On the live site the app also works offline after the first visit, and you can i
 or computer (Add to Home Screen in Safari, Install in Chrome or Edge).
 
 > [!NOTE]
-> The newer courses (Bulgarian, Macedonian, Croatian, Bosnian, Greek, Slovenian, Romanian, Lithuanian and Albanian) have the same 60 units, stories, readings, word packs and grammar. Cyrillic and Greek courses get an alphabet page, a Latin transliteration and handwriting; Latin-script courses get a sound guide. They were written by AI models (Claude and Codex) and have not been checked by a native speaker.
+> The newer courses (Bulgarian, Macedonian, Croatian, Bosnian, Greek, Slovenian, Romanian, Lithuanian, Albanian and Latvian) have the same 60 units, stories, readings, word packs and grammar. Cyrillic and Greek courses get an alphabet page, a Latin transliteration and handwriting; Latin-script courses get a sound guide. They were written by AI models (Claude and Codex) and have not been checked by a native speaker.
 
 ## What's inside
 - A learning path per language covering the CEFR A1, A2, B1, B2, C1 and C2 topics: 60 units, 180 lessons, 60 stories and

@@ -9,7 +9,7 @@ OpenFluent is a free, open-source app for learning languages in your browser. It
 
 ## Courses
 
-Serbian · Russian · Mandarin Chinese · French · Spanish (Latin American) · Polish · Ukrainian · Bulgarian · Macedonian · Croatian · Bosnian · Greek · Slovenian · Romanian · Lithuanian · Albanian
+Serbian · Russian · Mandarin Chinese · French · Spanish (Latin American) · Polish · Ukrainian · Bulgarian · Macedonian · Croatian · Bosnian · Greek · Slovenian · Romanian · Lithuanian · Albanian · Latvian
 
 Each one has 60 units, 180 lessons and 60 stories, plus grammar topics, reading texts and word packs. See [[Courses]].
 

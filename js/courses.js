@@ -71,5 +71,9 @@ window.OL_MANIFEST = {
     name: 'Albanian', native: 'Shqip', color: '#bd2534', tts: ['sq-AL', 'sq'], sample: 'përshëndetje', units: 60, lessons: 3,
     files: ['sq.js', 'sq-a2.js', 'sq-b1.js', 'sq-b2.js', 'sq-c1.js', 'sq-c2.js', 'sq-read.js', 'sq-words.js', 'sq-read2.js', 'sq-read3.js', 'sq-grammar.js'],
   },
+  lv: {
+    name: 'Latvian', native: 'Latviešu', color: '#9e3039', tts: ['lv-LV', 'lv'], sample: 'sveiki', units: 60, lessons: 3,
+    files: ['lv.js', 'lv-a2.js', 'lv-b1.js', 'lv-b2.js', 'lv-c1.js', 'lv-c2.js', 'lv-read.js', 'lv-words.js', 'lv-read2.js', 'lv-read3.js', 'lv-grammar.js'],
+  },
 };
 for (const [id, m] of Object.entries(window.OL_MANIFEST)) m.id = id;
